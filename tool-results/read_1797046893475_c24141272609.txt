@@ -1,0 +1,1591 @@
+     1→:root {
+     2→  --bg: #f4f0e9;
+     3→  --bg-soft: #faf7f2;
+     4→  --card: #ffffff;
+     5→  --card-2: #f7f2ec;
+     6→  --card-3: #fffdfa;
+     7→  --ink: #1c1713;
+     8→  --ink-2: #4d443c;
+     9→  --muted: #8b8075;
+    10→  --line: rgba(28, 23, 19, 0.08);
+    11→  --line-strong: rgba(28, 23, 19, 0.14);
+    12→  --accent: #e0532c;
+    13→  --accent-deep: #c9421d;
+    14→  --accent-soft: #fbe7df;
+    15→  --accent-ink: #ffffff;
+    16→  --break: #0f9c86;
+    17→  --break-soft: #ddf3ee;
+    18→  --long: #5b5bd6;
+    19→  --long-soft: #e6e6fb;
+    20→  --gold: #e8a33d;
+    21→  --shadow-card: 0 1px 2px rgba(40, 25, 12, 0.04), 0 14px 34px -18px rgba(40, 25, 12, 0.22);
+    22→  --shadow-lift: 0 18px 44px -16px rgba(40, 25, 12, 0.32);
+    23→  --nav-bg: rgba(250, 247, 242, 0.82);
+    24→  --scrim: rgba(28, 23, 19, 0.35);
+    25→  --glow-1: rgba(224, 83, 44, 0.1);
+    26→  --glow-2: rgba(15, 156, 134, 0.08);
+    27→  color-scheme: light;
+    28→}
+    29→
+    30→[data-theme="dark"] {
+    31→  --bg: #0b0e13;
+    32→  --bg-soft: #0e1218;
+    33→  --card: #151a22;
+    34→  --card-2: #10151c;
+    35→  --card-3: #1a202a;
+    36→  --ink: #f3efe7;
+    37→  --ink-2: #c8c1b6;
+    38→  --muted: #8d939e;
+    39→  --line: rgba(243, 239, 231, 0.08);
+    40→  --line-strong: rgba(243, 239, 231, 0.16);
+    41→  --accent: #ff7350;
+    42→  --accent-deep: #ff8a6b;
+    43→  --accent-soft: rgba(255, 115, 80, 0.14);
+    44→  --accent-ink: #20100a;
+    45→  --break: #2fd3b5;
+    46→  --break-soft: rgba(47, 211, 181, 0.14);
+    47→  --long: #9393f5;
+    48→  --long-soft: rgba(147, 147, 245, 0.16);
+    49→  --gold: #f0b95e;
+    50→  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 40px -18px rgba(0, 0, 0, 0.65);
+    51→  --shadow-lift: 0 22px 50px -18px rgba(0, 0, 0, 0.75);
+    52→  --nav-bg: rgba(14, 18, 24, 0.84);
+    53→  --scrim: rgba(0, 0, 0, 0.55);
+    54→  --glow-1: rgba(255, 115, 80, 0.12);
+    55→  --glow-2: rgba(47, 211, 181, 0.08);
+    56→  color-scheme: dark;
+    57→}
+    58→
+    59→* {
+    60→  box-sizing: border-box;
+    61→}
+    62→
+    63→html,
+    64→body {
+    65→  min-height: 100%;
+    66→}
+    67→
+    68→body {
+    69→  margin: 0;
+    70→  background: var(--bg);
+    71→  color: var(--ink);
+    72→  font-family: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    73→  font-size: 15px;
+    74→  line-height: 1.5;
+    75→  -webkit-font-smoothing: antialiased;
+    76→  text-rendering: optimizeLegibility;
+    77→  overscroll-behavior-y: none;
+    78→}
+    79→
+    80→body::before {
+    81→  content: "";
+    82→  position: fixed;
+    83→  inset: 0;
+    84→  pointer-events: none;
+    85→  z-index: 0;
+    86→  background:
+    87→    radial-gradient(760px 480px at 12% -8%, var(--glow-1), transparent 62%),
+    88→    radial-gradient(620px 460px at 96% 4%, var(--glow-2), transparent 58%);
+    89→}
+    90→
+    91→::selection {
+    92→  background: var(--accent-soft);
+    93→  color: var(--ink);
+    94→}
+    95→
+    96→button {
+    97→  font-family: inherit;
+    98→  color: inherit;
+    99→  border: none;
+   100→  background: none;
+   101→  padding: 0;
+   102→  cursor: pointer;
+   103→  -webkit-tap-highlight-color: transparent;
+   104→}
+   105→
+   106→button:focus-visible,
+   107→a:focus-visible,
+   108→input:focus-visible {
+   109→  outline: 2px solid var(--accent);
+   110→  outline-offset: 2px;
+   111→}
+   112→
+   113→a {
+   114→  color: inherit;
+   115→  text-decoration: none;
+   116→}
+   117→
+   118→h1,
+   119→h2,
+   120→h3,
+   121→p {
+   122→  margin: 0;
+   123→}
+   124→
+   125→svg {
+   126→  display: block;
+   127→}
+   128→
+   129→.app {
+   130→  position: relative;
+   131→  z-index: 1;
+   132→  width: 100%;
+   133→  max-width: 460px;
+   134→  min-height: 100dvh;
+   135→  margin: 0 auto;
+   136→  padding: 0 18px calc(104px + env(safe-area-inset-bottom));
+   137→  display: flex;
+   138→  flex-direction: column;
+   139→  animation: app-in 0.45s ease both;
+   140→}
+   141→
+   142→@keyframes app-in {
+   143→  from {
+   144→    opacity: 0;
+   145→    transform: translateY(6px);
+   146→  }
+   147→  to {
+   148→    opacity: 1;
+   149→    transform: none;
+   150→  }
+   151→}
+   152→
+   153→/* ---------- splash ---------- */
+   154→
+   155→.splash {
+   156→  position: fixed;
+   157→  inset: 0;
+   158→  display: grid;
+   159→  place-items: center;
+   160→  background: var(--bg);
+   161→  z-index: 100;
+   162→}
+   163→
+   164→.splash-inner {
+   165→  display: flex;
+   166→  flex-direction: column;
+   167→  align-items: center;
+   168→  gap: 18px;
+   169→}
+   170→
+   171→.splash-mark {
+   172→  width: 68px;
+   173→  height: 68px;
+   174→  border-radius: 21px;
+   175→  background: linear-gradient(150deg, #ff8a5f, var(--accent));
+   176→  box-shadow: 0 20px 40px -18px rgba(224, 83, 44, 0.7);
+   177→  position: relative;
+   178→  animation: splash-pulse 1.8s ease-in-out infinite;
+   179→}
+   180→
+   181→.splash-mark::after {
+   182→  content: "";
+   183→  position: absolute;
+   184→  inset: 16px;
+   185→  border: 4px solid #fff;
+   186→  border-radius: 50%;
+   187→  border-right-color: transparent;
+   188→  transform: rotate(-35deg);
+   189→}
+   190→
+   191→.splash-word {
+   192→  font-family: "Manrope Variable", "Inter Variable", sans-serif;
+   193→  font-weight: 800;
+   194→  font-size: 24px;
+   195→  letter-spacing: -0.03em;
+   196→}
+   197→
+   198→@keyframes splash-pulse {
+   199→  0%,
+   200→  100% {
+   201→    transform: scale(1);
+   202→  }
+   203→  50% {
+   204→    transform: scale(1.05);
+   205→  }
+   206→}
+   207→
+   208→/* ---------- top bar ---------- */
+   209→
+   210→.topbar {
+   211→  display: flex;
+   212→  align-items: center;
+   213→  justify-content: space-between;
+   214→  gap: 10px;
+   215→  padding: 16px 0 8px;
+   216→}
+   217→
+   218→.brand {
+   219→  display: flex;
+   220→  align-items: center;
+   221→  gap: 10px;
+   222→  font-family: "Manrope Variable", "Inter Variable", sans-serif;
+   223→  font-weight: 800;
+   224→  font-size: 20px;
+   225→  letter-spacing: -0.035em;
+   226→  line-height: 1;
+   227→}
+   228→
+   229→.brand-mark {
+   230→  width: 30px;
+   231→  height: 30px;
+   232→  border-radius: 10px;
+   233→  background: linear-gradient(150deg, #ff8a5f, var(--accent));
+   234→  position: relative;
+   235→  flex: none;
+   236→  box-shadow: 0 6px 14px -8px rgba(224, 83, 44, 0.9);
+   237→}
+   238→
+   239→.brand-mark::after {
+   240→  content: "";
+   241→  position: absolute;
+   242→  inset: 7px;
+   243→  border: 2.5px solid #fff;
+   244→  border-radius: 50%;
+   245→  border-right-color: transparent;
+   246→  transform: rotate(-35deg);
+   247→}
+   248→
+   249→.top-actions {
+   250→  display: flex;
+   251→  align-items: center;
+   252→  gap: 7px;
+   253→}
+   254→
+   255→.icon-btn {
+   256→  width: 36px;
+   257→  height: 36px;
+   258→  border-radius: 12px;
+   259→  display: grid;
+   260→  place-items: center;
+   261→  background: var(--card);
+   262→  border: 1px solid var(--line);
+   263→  color: var(--ink-2);
+   264→  box-shadow: 0 1px 2px rgba(20, 10, 4, 0.04);
+   265→  transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease;
+   266→}
+   267→
+   268→.icon-btn:hover {
+   269→  color: var(--ink);
+   270→  background: var(--card-3);
+   271→}
+   272→
+   273→.icon-btn:active {
+   274→  transform: scale(0.94);
+   275→}
+   276→
+   277→.lang-btn {
+   278→  width: auto;
+   279→  height: 36px;
+   280→  padding: 0 11px;
+   281→  border-radius: 12px;
+   282→  display: grid;
+   283→  place-items: center;
+   284→  background: var(--card);
+   285→  border: 1px solid var(--line);
+   286→  color: var(--ink-2);
+   287→  font-size: 11px;
+   288→  font-weight: 700;
+   289→  letter-spacing: 0.08em;
+   290→  box-shadow: 0 1px 2px rgba(20, 10, 4, 0.04);
+   291→}
+   292→
+   293→.avatar-btn {
+   294→  padding: 0;
+   295→  overflow: hidden;
+   296→  background: var(--card-2);
+   297→}
+   298→
+   299→.avatar-img {
+   300→  width: 100%;
+   301→  height: 100%;
+   302→  object-fit: cover;
+   303→}
+   304→
+   305→.avatar-fallback {
+   306→  width: 100%;
+   307→  height: 100%;
+   308→  display: grid;
+   309→  place-items: center;
+   310→  background: linear-gradient(150deg, var(--accent), var(--accent-deep));
+   311→  color: #fff;
+   312→  font-weight: 700;
+   313→  font-size: 13px;
+   314→}
+   315→
+   316→/* ---------- screens ---------- */
+   317→
+   318→.screen {
+   319→  flex: 1;
+   320→  display: flex;
+   321→  flex-direction: column;
+   322→  padding-top: 10px;
+   323→  animation: screen-in 0.3s ease both;
+   324→}
+   325→
+   326→@keyframes screen-in {
+   327→  from {
+   328→    opacity: 0;
+   329→    transform: translateY(8px);
+   330→  }
+   331→  to {
+   332→    opacity: 1;
+   333→    transform: none;
+   334→  }
+   335→}
+   336→
+   337→.screen-head {
+   338→  padding: 8px 2px 18px;
+   339→}
+   340→
+   341→.screen-title {
+   342→  font-family: "Manrope Variable", "Inter Variable", sans-serif;
+   343→  font-size: 30px;
+   344→  font-weight: 800;
+   345→  letter-spacing: -0.035em;
+   346→  line-height: 1.1;
+   347→}
+   348→
+   349→.screen-sub {
+   350→  margin-top: 6px;
+   351→  color: var(--muted);
+   352→  font-size: 13.5px;
+   353→}
+   354→
+   355→/* ---------- timer ---------- */
+   356→
+   357→.timer-screen {
+   358→  gap: 0;
+   359→}
+   360→
+   361→.mode-switch {
+   362→  display: grid;
+   363→  grid-template-columns: repeat(3, 1fr);
+   364→  gap: 4px;
+   365→  padding: 4px;
+   366→  border-radius: 999px;
+   367→  background: var(--card-2);
+   368→  border: 1px solid var(--line);
+   369→  margin-bottom: 14px;
+   370→}
+   371→
+   372→.mode-tab {
+   373→  height: 38px;
+   374→  border-radius: 999px;
+   375→  font-size: 12.5px;
+   376→  font-weight: 600;
+   377→  color: var(--muted);
+   378→  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+   379→  white-space: nowrap;
+   380→  padding: 0 4px;
+   381→}
+   382→
+   383→.mode-tab[data-active="true"] {
+   384→  background: var(--card);
+   385→  color: var(--ink);
+   386→  box-shadow: 0 1px 3px rgba(20, 10, 4, 0.1), 0 0 0 1px var(--line);
+   387→}
+   388→
+   389→.timer-card {
+   390→  position: relative;
+   391→  background: var(--card);
+   392→  border: 1px solid var(--line);
+   393→  border-radius: 32px;
+   394→  padding: 22px 18px 24px;
+   395→  box-shadow: var(--shadow-card);
+   396→  overflow: hidden;
+   397→}
+   398→
+   399→.timer-card::before {
+   400→  content: "";
+   401→  position: absolute;
+   402→  top: -46%;
+   403→  left: 50%;
+   404→  width: 130%;
+   405→  height: 80%;
+   406→  transform: translateX(-50%);
+   407→  background: radial-gradient(closest-side, var(--mode-tint, var(--accent-soft)), transparent);
+   408→  opacity: 0.85;
+   409→  pointer-events: none;
+   410→}
+   411→
+   412→.timer-card[data-mode="focus"] {
+   413→  --mode-tint: var(--accent-soft);
+   414→  --mode-color: var(--accent);
+   415→}
+   416→
+   417→.timer-card[data-mode="short"] {
+   418→  --mode-tint: var(--break-soft);
+   419→  --mode-color: var(--break);
+   420→}
+   421→
+   422→.timer-card[data-mode="long"] {
+   423→  --mode-tint: var(--long-soft);
+   424→  --mode-color: var(--long);
+   425→}
+   426→
+   427→.ring-wrap {
+   428→  position: relative;
+   429→  width: min(74vw, 292px);
+   430→  aspect-ratio: 1;
+   431→  margin: 4px auto 0;
+   432→  display: grid;
+   433→  place-items: center;
+   434→}
+   435→
+   436→.ring-glow {
+   437→  position: absolute;
+   438→  inset: 10%;
+   439→  border-radius: 50%;
+   440→  background: var(--mode-color);
+   441→  filter: blur(46px);
+   442→  opacity: 0;
+   443→  transition: opacity 0.6s ease;
+   444→  pointer-events: none;
+   445→}
+   446→
+   447→.timer-card[data-running="true"] .ring-glow {
+   448→  opacity: 0.16;
+   449→  animation: breathe 5s ease-in-out infinite;
+   450→}
+   451→
+   452→@keyframes breathe {
+   453→  0%,
+   454→  100% {
+   455→    transform: scale(0.96);
+   456→    opacity: 0.13;
+   457→  }
+   458→  50% {
+   459→    transform: scale(1.04);
+   460→    opacity: 0.22;
+   461→  }
+   462→}
+   463→
+   464→.ring-svg {
+   465→  width: 100%;
+   466→  height: 100%;
+   467→  transform: rotate(-90deg);
+   468→  overflow: visible;
+   469→}
+   470→
+   471→.ring-track {
+   472→  fill: none;
+   473→  stroke: var(--line);
+   474→  stroke-width: 6;
+   475→}
+   476→
+   477→.ring-progress {
+   478→  fill: none;
+   479→  stroke-width: 6;
+   480→  stroke-linecap: round;
+   481→  transition: stroke-dashoffset 0.35s linear, stroke 0.4s ease;
+   482→}
+   483→
+   484→.ring-center {
+   485→  position: absolute;
+   486→  inset: 0;
+   487→  display: flex;
+   488→  flex-direction: column;
+   489→  align-items: center;
+   490→  justify-content: center;
+   491→  gap: 2px;
+   492→  text-align: center;
+   493→  padding-bottom: 2px;
+   494→}
+   495→
+   496→.ring-mode {
+   497→  display: inline-flex;
+   498→  align-items: center;
+   499→  gap: 6px;
+   500→  font-size: 11px;
+   501→  font-weight: 700;
+   502→  letter-spacing: 0.14em;
+   503→  text-transform: uppercase;
+   504→  color: var(--muted);
+   505→}
+   506→
+   507→.ring-mode .dot {
+   508→  width: 6px;
+   509→  height: 6px;
+   510→  border-radius: 50%;
+   511→  background: var(--mode-color);
+   512→  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mode-color) 14%, transparent);
+   513→}
+   514→
+   515→.time {
+   516→  font-family: "Manrope Variable", "Inter Variable", sans-serif;
+   517→  font-size: clamp(54px, 17.5vw, 70px);
+   518→  font-weight: 800;
+   519→  letter-spacing: -0.05em;
+   520→  line-height: 1.05;
+   521→  font-variant-numeric: tabular-nums;
+   522→  color: var(--ink);
+   523→}
+   524→
+   525→.ring-sub {
+   526→  font-size: 12.5px;
+   527→  color: var(--muted);
+   528→  font-weight: 500;
+   529→  min-height: 19px;
+   530→}
+   531→
+   532→.ring-sub.is-paused {
+   533→  color: var(--ink-2);
+   534→  font-weight: 600;
+   535→}
+   536→
+   537→.session-dots {
+   538→  display: flex;
+   539→  justify-content: center;
+   540→  gap: 7px;
+   541→  margin: 14px 0 2px;
+   542→}
+   543→
+   544→.session-dot {
+   545→  width: 7px;
+   546→  height: 7px;
+   547→  border-radius: 50%;
+   548→  background: var(--line-strong);
+   549→  transition: background 0.3s ease, transform 0.3s ease;
+   550→}
+   551→
+   552→.session-dot.filled {
+   553→  background: var(--mode-color);
+   554→  transform: scale(1.05);
+   555→}
+   556→
+   557→.timer-controls {
+   558→  display: flex;
+   559→  align-items: center;
+   560→  justify-content: center;
+   561→  gap: 16px;
+   562→  margin-top: 14px;
+   563→}
+   564→
+   565→.control-btn {
+   566→  width: 50px;
+   567→  height: 50px;
+   568→  border-radius: 50%;
+   569→  display: grid;
+   570→  place-items: center;
+   571→  background: var(--card-2);
+   572→  border: 1px solid var(--line);
+   573→  color: var(--ink-2);
+   574→  transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease;
+   575→}
+   576→
+   577→.control-btn:hover {
+   578→  color: var(--ink);
+   579→  background: var(--card-3);
+   580→}
+   581→
+   582→.control-btn:active {
+   583→  transform: scale(0.92);
+   584→}
+   585→
+   586→.main-btn {
+   587→  height: 62px;
+   588→  min-width: 164px;
+   589→  padding: 0 30px;
+   590→  border-radius: 999px;
+   591→  display: inline-flex;
+   592→  align-items: center;
+   593→  justify-content: center;
+   594→  gap: 9px;
+   595→  background: var(--ink);
+   596→  color: var(--bg);
+   597→  font-size: 16px;
+   598→  font-weight: 700;
+   599→  letter-spacing: -0.01em;
+   600→  box-shadow: 0 14px 28px -14px rgba(20, 10, 4, 0.65);
+   601→  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.3s ease;
+   602→}
+   603→
+   604→.main-btn:hover {
+   605→  background: var(--ink);
+   606→  box-shadow: 0 18px 34px -14px rgba(20, 10, 4, 0.6);
+   607→}
+   608→
+   609→.main-btn:active {
+   610→  transform: scale(0.97);
+   611→}
+   612→
+   613→.main-btn[data-running="true"] {
+   614→  background: var(--card-3);
+   615→  color: var(--ink);
+   616→  box-shadow: inset 0 0 0 1.5px var(--line-strong), 0 8px 20px -16px rgba(20, 10, 4, 0.5);
+   617→}
+   618→
+   619→.timer-hint {
+   620→  text-align: center;
+   621→  color: var(--muted);
+   622→  font-size: 13px;
+   623→  padding: 16px 24px 0;
+   624→}
+   625→
+   626→/* ---------- install banner ---------- */
+   627→
+   628→.install-banner {
+   629→  margin-top: 16px;
+   630→  display: flex;
+   631→  align-items: center;
+   632→  gap: 12px;
+   633→  padding: 14px 16px;
+   634→  border-radius: 20px;
+   635→  background: var(--card);
+   636→  border: 1px solid var(--line);
+   637→  box-shadow: var(--shadow-card);
+   638→}
+   639→
+   640→.install-icon {
+   641→  width: 38px;
+   642→  height: 38px;
+   643→  border-radius: 12px;
+   644→  display: grid;
+   645→  place-items: center;
+   646→  background: var(--accent-soft);
+   647→  color: var(--accent);
+   648→  flex: none;
+   649→}
+   650→
+   651→.install-text {
+   652→  flex: 1;
+   653→  min-width: 0;
+   654→}
+   655→
+   656→.install-text strong {
+   657→  display: block;
+   658→  font-size: 13.5px;
+   659→}
+   660→
+   661→.install-text span {
+   662→  display: block;
+   663→  font-size: 12px;
+   664→  color: var(--muted);
+   665→  margin-top: 1px;
+   666→}
+   667→
+   668→.install-actions {
+   669→  display: flex;
+   670→  align-items: center;
+   671→  gap: 6px;
+   672→  flex: none;
+   673→}
+   674→
+   675→.install-btn {
+   676→  height: 34px;
+   677→  padding: 0 14px;
+   678→  border-radius: 999px;
+   679→  background: var(--ink);
+   680→  color: var(--bg);
+   681→  font-size: 12.5px;
+   682→  font-weight: 700;
+   683→}
+   684→
+   685→.install-close {
+   686→  width: 30px;
+   687→  height: 30px;
+   688→  border-radius: 50%;
+   689→  display: grid;
+   690→  place-items: center;
+   691→  color: var(--muted);
+   692→}
+   693→
+   694→/* ---------- stats ---------- */
+   695→
+   696→.hero-card {
+   697→  background: linear-gradient(155deg, var(--accent-soft), var(--card) 58%);
+   698→  border: 1px solid var(--line);
+   699→  border-radius: 28px;
+   700→  padding: 22px 22px 20px;
+   701→  box-shadow: var(--shadow-card);
+   702→  position: relative;
+   703→  overflow: hidden;
+   704→}
+   705→
+   706→.hero-top {
+   707→  display: flex;
+   708→  align-items: center;
+   709→  justify-content: space-between;
+   710→  gap: 10px;
+   711→}
+   712→
+   713→.hero-label {
+   714→  font-size: 12px;
+   715→  font-weight: 700;
+   716→  letter-spacing: 0.12em;
+   717→  text-transform: uppercase;
+   718→  color: var(--ink-2);
+   719→}
+   720→
+   721→.hero-date {
+   722→  font-size: 12px;
+   723→  color: var(--muted);
+   724→}
+   725→
+   726→.hero-big {
+   727→  display: flex;
+   728→  align-items: baseline;
+   729→  gap: 8px;
+   730→  margin-top: 8px;
+   731→}
+   732→
+   733→.hero-number {
+   734→  font-family: "Manrope Variable", "Inter Variable", sans-serif;
+   735→  font-size: 58px;
+   736→  font-weight: 800;
+   737→  letter-spacing: -0.05em;
+   738→  line-height: 1;
+   739→  font-variant-numeric: tabular-nums;
+   740→}
+   741→
+   742→.hero-unit {
+   743→  font-size: 14px;
+   744→  font-weight: 600;
+   745→  color: var(--muted);
+   746→}
+   747→
+   748→.hero-meta {
+   749→  margin-top: 10px;
+   750→  display: flex;
+   751→  flex-wrap: wrap;
+   752→  gap: 6px 14px;
+   753→  font-size: 13px;
+   754→  color: var(--ink-2);
+   755→}
+   756→
+   757→.hero-meta span {
+   758→  display: inline-flex;
+   759→  align-items: center;
+   760→  gap: 5px;
+   761→}
+   762→
+   763→.mini-grid {
+   764→  display: grid;
+   765→  grid-template-columns: 1fr 1fr;
+   766→  gap: 12px;
+   767→  margin-top: 12px;
+   768→}
+   769→
+   770→.mini-card {
+   771→  background: var(--card);
+   772→  border: 1px solid var(--line);
+   773→  border-radius: 22px;
+   774→  padding: 16px;
+   775→  box-shadow: var(--shadow-card);
+   776→}
+   777→
+   778→.mini-top {
+   779→  display: flex;
+   780→  align-items: center;
+   781→  justify-content: space-between;
+   782→  color: var(--muted);
+   783→}
+   784→
+   785→.mini-icon {
+   786→  color: var(--accent);
+   787→}
+   788→
+   789→.mini-value {
+   790→  margin-top: 10px;
+   791→  font-family: "Manrope Variable", "Inter Variable", sans-serif;
+   792→  font-size: 30px;
+   793→  font-weight: 800;
+   794→  letter-spacing: -0.04em;
+   795→  line-height: 1;
+   796→  font-variant-numeric: tabular-nums;
+   797→}
+   798→
+   799→.mini-value small {
+   800→  font-family: "Inter Variable", sans-serif;
+   801→  font-size: 12px;
+   802→  font-weight: 600;
+   803→  color: var(--muted);
+   804→  letter-spacing: 0;
+   805→  margin-left: 4px;
+   806→}
+   807→
+   808→.mini-label {
+   809→  margin-top: 5px;
+   810→  font-size: 12px;
+   811→  color: var(--muted);
+   812→}
+   813→
+   814→.card {
+   815→  background: var(--card);
+   816→  border: 1px solid var(--line);
+   817→  border-radius: 24px;
+   818→  box-shadow: var(--shadow-card);
+   819→}
+   820→
+   821→.chart-card {
+   822→  margin-top: 12px;
+   823→  padding: 20px 18px 16px;
+   824→}
+   825→
+   826→.chart-head {
+   827→  display: flex;
+   828→  align-items: baseline;
+   829→  justify-content: space-between;
+   830→  gap: 10px;
+   831→  margin-bottom: 18px;
+   832→}
+   833→
+   834→.chart-title {
+   835→  font-size: 14px;
+   836→  font-weight: 700;
+   837→}
+   838→
+   839→.chart-avg {
+   840→  font-size: 12px;
+   841→  color: var(--muted);
+   842→}
+   843→
+   844→.chart {
+   845→  display: flex;
+   846→  align-items: flex-end;
+   847→  justify-content: space-between;
+   848→  gap: 8px;
+   849→  height: 118px;
+   850→}
+   851→
+   852→.bar-col {
+   853→  flex: 1;
+   854→  display: flex;
+   855→  flex-direction: column;
+   856→  align-items: center;
+   857→  gap: 8px;
+   858→  height: 100%;
+   859→  justify-content: flex-end;
+   860→}
+   861→
+   862→.bar-track {
+   863→  width: 100%;
+   864→  height: 100%;
+   865→  display: flex;
+   866→  align-items: flex-end;
+   867→  justify-content: center;
+   868→}
+   869→
+   870→.bar {
+   871→  width: 100%;
+   872→  max-width: 26px;
+   873→  min-height: 5px;
+   874→  border-radius: 999px;
+   875→  background: var(--line-strong);
+   876→  transform-origin: bottom;
+   877→  animation: bar-grow 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+   878→}
+   879→
+   880→.bar.today {
+   881→  background: linear-gradient(180deg, var(--accent-deep), var(--accent));
+   882→}
+   883→
+   884→.bar.has-value:not(.today) {
+   885→  background: color-mix(in srgb, var(--accent) 34%, var(--card-2));
+   886→}
+   887→
+   888→@keyframes bar-grow {
+   889→  from {
+   890→    transform: scaleY(0);
+   891→  }
+   892→  to {
+   893→    transform: scaleY(1);
+   894→  }
+   895→}
+   896→
+   897→.bar-label {
+   898→  font-size: 10.5px;
+   899→  font-weight: 600;
+   900→  color: var(--muted);
+   901→}
+   902→
+   903→.bar-col.today .bar-label {
+   904→  color: var(--ink);
+   905→}
+   906→
+   907→.total-card {
+   908→  margin-top: 12px;
+   909→  overflow: hidden;
+   910→}
+   911→
+   912→.total-row {
+   913→  display: flex;
+   914→  align-items: center;
+   915→  justify-content: space-between;
+   916→  gap: 14px;
+   917→  padding: 15px 20px;
+   918→  border-bottom: 1px solid var(--line);
+   919→}
+   920→
+   921→.total-row:last-child {
+   922→  border-bottom: none;
+   923→}
+   924→
+   925→.total-label {
+   926→  display: flex;
+   927→  align-items: center;
+   928→  gap: 10px;
+   929→  color: var(--muted);
+   930→  font-size: 13.5px;
+   931→}
+   932→
+   933→.total-label svg {
+   934→  color: var(--ink-2);
+   935→}
+   936→
+   937→.total-value {
+   938→  font-weight: 700;
+   939→  font-size: 14.5px;
+   940→  font-variant-numeric: tabular-nums;
+   941→  text-align: right;
+   942→}
+   943→
+   944→.empty-note {
+   945→  display: flex;
+   946→  gap: 12px;
+   947→  align-items: flex-start;
+   948→  margin-top: 12px;
+   949→  padding: 16px 18px;
+   950→  border-radius: 20px;
+   951→  border: 1px dashed var(--line-strong);
+   952→  color: var(--muted);
+   953→  font-size: 13px;
+   954→}
+   955→
+   956→.empty-note svg {
+   957→  flex: none;
+   958→  margin-top: 1px;
+   959→  color: var(--accent);
+   960→}
+   961→
+   962→/* ---------- settings ---------- */
+   963→
+   964→.settings-group {
+   965→  margin-top: 24px;
+   966→}
+   967→
+   968→.settings-group:first-of-type {
+   969→  margin-top: 2px;
+   970→}
+   971→
+   972→.group-title {
+   973→  font-size: 11.5px;
+   974→  font-weight: 700;
+   975→  letter-spacing: 0.13em;
+   976→  text-transform: uppercase;
+   977→  color: var(--muted);
+   978→  padding: 0 6px 9px;
+   979→}
+   980→
+   981→.settings-card {
+   982→  background: var(--card);
+   983→  border: 1px solid var(--line);
+   984→  border-radius: 24px;
+   985→  box-shadow: var(--shadow-card);
+   986→  overflow: hidden;
+   987→}
+   988→
+   989→.setting-row {
+   990→  display: flex;
+   991→  align-items: center;
+   992→  justify-content: space-between;
+   993→  gap: 16px;
+   994→  padding: 15px 18px;
+   995→  border-bottom: 1px solid var(--line);
+   996→}
+   997→
+   998→.setting-row:last-child {
+   999→  border-bottom: none;
+  1000→}
+  1001→
+  1002→.setting-label {
+  1003→  font-size: 14px;
+  1004→  font-weight: 500;
+  1005→  color: var(--ink);
+  1006→}
+  1007→
+  1008→.setting-help {
+  1009→  font-size: 12px;
+  1010→  color: var(--muted);
+  1011→  margin-top: 2px;
+  1012→}
+  1013→
+  1014→.setting-stack {
+  1015→  padding: 15px 18px;
+  1016→  border-bottom: 1px solid var(--line);
+  1017→}
+  1018→
+  1019→.setting-stack:last-child {
+  1020→  border-bottom: none;
+  1021→}
+  1022→
+  1023→.setting-stack-head {
+  1024→  display: flex;
+  1025→  align-items: center;
+  1026→  justify-content: space-between;
+  1027→  gap: 12px;
+  1028→}
+  1029→
+  1030→.setting-stack .setting-label {
+  1031→  margin-bottom: 2px;
+  1032→}
+  1033→
+  1034→.stepper {
+  1035→  display: flex;
+  1036→  align-items: center;
+  1037→  gap: 2px;
+  1038→  background: var(--card-2);
+  1039→  border: 1px solid var(--line);
+  1040→  border-radius: 999px;
+  1041→  padding: 3px;
+  1042→  flex: none;
+  1043→}
+  1044→
+  1045→.stepper-btn {
+  1046→  width: 32px;
+  1047→  height: 32px;
+  1048→  border-radius: 50%;
+  1049→  display: grid;
+  1050→  place-items: center;
+  1051→  color: var(--ink-2);
+  1052→  transition: background 0.15s ease, color 0.15s ease;
+  1053→}
+  1054→
+  1055→.stepper-btn:hover {
+  1056→  background: var(--card-3);
+  1057→  color: var(--ink);
+  1058→}
+  1059→
+  1060→.stepper-btn:disabled {
+  1061→  opacity: 0.35;
+  1062→  cursor: default;
+  1063→  background: none;
+  1064→}
+  1065→
+  1066→.stepper-value {
+  1067→  min-width: 62px;
+  1068→  text-align: center;
+  1069→  font-size: 13.5px;
+  1070→  font-weight: 700;
+  1071→  font-variant-numeric: tabular-nums;
+  1072→  white-space: nowrap;
+  1073→}
+  1074→
+  1075→.stepper-value small {
+  1076→  font-weight: 500;
+  1077→  color: var(--muted);
+  1078→  font-size: 11px;
+  1079→  margin-left: 2px;
+  1080→}
+  1081→
+  1082→.toggle {
+  1083→  width: 50px;
+  1084→  height: 30px;
+  1085→  border-radius: 999px;
+  1086→  background: var(--card-2);
+  1087→  border: 1px solid var(--line-strong);
+  1088→  position: relative;
+  1089→  flex: none;
+  1090→  transition: background 0.22s ease, border-color 0.22s ease;
+  1091→}
+  1092→
+  1093→.toggle::after {
+  1094→  content: "";
+  1095→  position: absolute;
+  1096→  top: 3px;
+  1097→  left: 3px;
+  1098→  width: 22px;
+  1099→  height: 22px;
+  1100→  border-radius: 50%;
+  1101→  background: var(--card);
+  1102→  box-shadow: 0 1px 3px rgba(20, 10, 4, 0.3);
+  1103→  transition: transform 0.22s cubic-bezier(0.3, 0.9, 0.3, 1.2), background 0.22s ease;
+  1104→}
+  1105→
+  1106→.toggle[aria-checked="true"] {
+  1107→  background: var(--ink);
+  1108→  border-color: var(--ink);
+  1109→}
+  1110→
+  1111→.toggle[aria-checked="true"]::after {
+  1112→  transform: translateX(20px);
+  1113→  background: var(--bg);
+  1114→}
+  1115→
+  1116→.segmented {
+  1117→  display: flex;
+  1118→  gap: 3px;
+  1119→  background: var(--card-2);
+  1120→  border: 1px solid var(--line);
+  1121→  border-radius: 13px;
+  1122→  padding: 3px;
+  1123→  flex: none;
+  1124→}
+  1125→
+  1126→.segmented button {
+  1127→  height: 30px;
+  1128→  padding: 0 11px;
+  1129→  border-radius: 9px;
+  1130→  font-size: 12px;
+  1131→  font-weight: 600;
+  1132→  color: var(--muted);
+  1133→  white-space: nowrap;
+  1134→  transition: background 0.18s ease, color 0.18s ease;
+  1135→}
+  1136→
+  1137→.segmented button[data-active="true"] {
+  1138→  background: var(--card);
+  1139→  color: var(--ink);
+  1140→  box-shadow: 0 1px 2px rgba(20, 10, 4, 0.12), 0 0 0 1px var(--line);
+  1141→}
+  1142→
+  1143→.segmented.wide {
+  1144→  display: grid;
+  1145→  grid-template-columns: repeat(4, 1fr);
+  1146→  margin-top: 10px;
+  1147→}
+  1148→
+  1149→.segmented.wide button {
+  1150→  padding: 0 4px;
+  1151→}
+  1152→
+  1153→.range-row {
+  1154→  display: flex;
+  1155→  align-items: center;
+  1156→  gap: 12px;
+  1157→  margin-top: 10px;
+  1158→}
+  1159→
+  1160→.range {
+  1161→  -webkit-appearance: none;
+  1162→  appearance: none;
+  1163→  flex: 1;
+  1164→  height: 6px;
+  1165→  border-radius: 999px;
+  1166→  background: var(--card-2);
+  1167→  outline-offset: 4px;
+  1168→}
+  1169→
+  1170→.range::-webkit-slider-thumb {
+  1171→  -webkit-appearance: none;
+  1172→  appearance: none;
+  1173→  width: 20px;
+  1174→  height: 20px;
+  1175→  border-radius: 50%;
+  1176→  background: var(--ink);
+  1177→  border: 3px solid var(--card);
+  1178→  box-shadow: 0 1px 4px rgba(20, 10, 4, 0.3);
+  1179→  cursor: pointer;
+  1180→}
+  1181→
+  1182→.range::-moz-range-thumb {
+  1183→  width: 14px;
+  1184→  height: 14px;
+  1185→  border-radius: 50%;
+  1186→  background: var(--ink);
+  1187→  border: 3px solid var(--card);
+  1188→  box-shadow: 0 1px 4px rgba(20, 10, 4, 0.3);
+  1189→  cursor: pointer;
+  1190→}
+  1191→
+  1192→.range:disabled {
+  1193→  opacity: 0.45;
+  1194→}
+  1195→
+  1196→.range-value {
+  1197→  min-width: 40px;
+  1198→  text-align: right;
+  1199→  font-size: 12.5px;
+  1200→  font-weight: 600;
+  1201→  color: var(--muted);
+  1202→  font-variant-numeric: tabular-nums;
+  1203→}
+  1204→
+  1205→.sound-test {
+  1206→  height: 32px;
+  1207→  padding: 0 12px;
+  1208→  border-radius: 999px;
+  1209→  background: var(--card-2);
+  1210→  border: 1px solid var(--line);
+  1211→  font-size: 12px;
+  1212→  font-weight: 600;
+  1213→  color: var(--ink-2);
+  1214→  flex: none;
+  1215→  display: inline-flex;
+  1216→  align-items: center;
+  1217→  gap: 6px;
+  1218→}
+  1219→
+  1220→.sound-test:hover {
+  1221→  background: var(--card-3);
+  1222→  color: var(--ink);
+  1223→}
+  1224→
+  1225→/* account */
+  1226→
+  1227→.account-user {
+  1228→  display: flex;
+  1229→  align-items: center;
+  1230→  gap: 12px;
+  1231→  padding: 17px 18px;
+  1232→  border-bottom: 1px solid var(--line);
+  1233→}
+  1234→
+  1235→.account-avatar {
+  1236→  width: 42px;
+  1237→  height: 42px;
+  1238→  border-radius: 50%;
+  1239→  overflow: hidden;
+  1240→  flex: none;
+  1241→  background: var(--card-2);
+  1242→  display: grid;
+  1243→  place-items: center;
+  1244→}
+  1245→
+  1246→.account-avatar img {
+  1247→  width: 100%;
+  1248→  height: 100%;
+  1249→  object-fit: cover;
+  1250→}
+  1251→
+  1252→.account-name {
+  1253→  font-size: 14.5px;
+  1254→  font-weight: 600;
+  1255→  display: flex;
+  1256→  align-items: center;
+  1257→  gap: 7px;
+  1258→  flex-wrap: wrap;
+  1259→}
+  1260→
+  1261→.account-email {
+  1262→  font-size: 12px;
+  1263→  color: var(--muted);
+  1264→  margin-top: 1px;
+  1265→  word-break: break-all;
+  1266→}
+  1267→
+  1268→.badge {
+  1269→  display: inline-flex;
+  1270→  align-items: center;
+  1271→  height: 19px;
+  1272→  padding: 0 7px;
+  1273→  border-radius: 999px;
+  1274→  background: var(--accent-soft);
+  1275→  color: var(--accent-deep);
+  1276→  font-size: 10px;
+  1277→  font-weight: 700;
+  1278→  letter-spacing: 0.04em;
+  1279→  text-transform: uppercase;
+  1280→}
+  1281→
+  1282→[data-theme="dark"] .badge {
+  1283→  color: var(--accent);
+  1284→}
+  1285→
+  1286→.account-status {
+  1287→  display: flex;
+  1288→  align-items: flex-start;
+  1289→  gap: 8px;
+  1290→  padding: 14px 18px;
+  1291→  font-size: 12.5px;
+  1292→  color: var(--muted);
+  1293→  border-bottom: 1px solid var(--line);
+  1294→}
+  1295→
+  1296→.account-status svg {
+  1297→  flex: none;
+  1298→  margin-top: 1px;
+  1299→  color: var(--break);
+  1300→}
+  1301→
+  1302→.sync-chip {
+  1303→  display: inline-flex;
+  1304→  align-items: center;
+  1305→  gap: 5px;
+  1306→  font-size: 11px;
+  1307→  font-weight: 600;
+  1308→  color: var(--muted);
+  1309→}
+  1310→
+  1311→.sync-chip svg {
+  1312→  color: var(--break);
+  1313→}
+  1314→
+  1315→.account-actions {
+  1316→  padding: 14px 18px 16px;
+  1317→  display: flex;
+  1318→  flex-direction: column;
+  1319→  gap: 10px;
+  1320→}
+  1321→
+  1322→.btn-primary,
+  1323→.btn-ghost {
+  1324→  height: 48px;
+  1325→  border-radius: 14px;
+  1326→  display: inline-flex;
+  1327→  align-items: center;
+  1328→  justify-content: center;
+  1329→  gap: 10px;
+  1330→  font-size: 14px;
+  1331→  font-weight: 600;
+  1332→  transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+  1333→}
+  1334→
+  1335→.btn-primary {
+  1336→  background: var(--ink);
+  1337→  color: var(--bg);
+  1338→  box-shadow: 0 10px 24px -16px rgba(20, 10, 4, 0.7);
+  1339→}
+  1340→
+  1341→.btn-primary:active {
+  1342→  transform: scale(0.98);
+  1343→}
+  1344→
+  1345→.btn-ghost {
+  1346→  background: var(--card-2);
+  1347→  border: 1px solid var(--line);
+  1348→  color: var(--ink-2);
+  1349→}
+  1350→
+  1351→.btn-ghost:hover {
+  1352→  background: var(--card-3);
+  1353→  color: var(--ink);
+  1354→}
+  1355→
+  1356→.google-btn {
+  1357→  height: 48px;
+  1358→  border-radius: 14px;
+  1359→  display: inline-flex;
+  1360→  align-items: center;
+  1361→  justify-content: center;
+  1362→  gap: 10px;
+  1363→  background: var(--card-2);
+  1364→  border: 1px solid var(--line-strong);
+  1365→  font-size: 14px;
+  1366→  font-weight: 600;
+  1367→  color: var(--ink);
+  1368→  transition: transform 0.15s ease, background 0.2s ease;
+  1369→}
+  1370→
+  1371→.google-btn:hover {
+  1372→  background: var(--card-3);
+  1373→}
+  1374→
+  1375→.google-btn:active {
+  1376→  transform: scale(0.98);
+  1377→}
+  1378→
+  1379→.account-hint {
+  1380→  padding: 16px 18px 18px;
+  1381→  font-size: 13px;
+  1382→  color: var(--muted);
+  1383→  line-height: 1.55;
+  1384→}
+  1385→
+  1386→.account-hint strong {
+  1387→  color: var(--ink);
+  1388→  font-weight: 600;
+  1389→}
+  1390→
+  1391→.account-hint .google-btn {
+  1392→  margin-top: 12px;
+  1393→}
+  1394→
+  1395→.demo-box {
+  1396→  margin: 0 18px 18px;
+  1397→  padding: 13px 14px;
+  1398→  border-radius: 16px;
+  1399→  background: var(--card-2);
+  1400→  border: 1px dashed var(--line-strong);
+  1401→  font-size: 12px;
+  1402→  color: var(--muted);
+  1403→  line-height: 1.5;
+  1404→}
+  1405→
+  1406→.demo-box strong {
+  1407→  display: block;
+  1408→  color: var(--ink-2);
+  1409→  font-size: 12.5px;
+  1410→  margin-bottom: 3px;
+  1411→}
+  1412→
+  1413→.demo-box button {
+  1414→  margin-top: 9px;
+  1415→  font-size: 12px;
+  1416→  font-weight: 700;
+  1417→  color: var(--accent);
+  1418→  text-decoration: underline;
+  1419→  text-underline-offset: 3px;
+  1420→}
+  1421→
+  1422→.about-card {
+  1423→  padding: 18px;
+  1424→}
+  1425→
+  1426→.about-brand {
+  1427→  display: flex;
+  1428→  align-items: center;
+  1429→  gap: 10px;
+  1430→  margin-bottom: 8px;
+  1431→}
+  1432→
+  1433→.about-brand strong {
+  1434→  font-family: "Manrope Variable", sans-serif;
+  1435→  font-size: 17px;
+  1436→  letter-spacing: -0.02em;
+  1437→}
+  1438→
+  1439→.about-text {
+  1440→  font-size: 12.5px;
+  1441→  color: var(--muted);
+  1442→  line-height: 1.6;
+  1443→}
+  1444→
+  1445→.version {
+  1446→  margin-top: 14px;
+  1447→  padding-top: 12px;
+  1448→  border-top: 1px solid var(--line);
+  1449→  display: flex;
+  1450→  justify-content: space-between;
+  1451→  font-size: 11.5px;
+  1452→  color: var(--muted);
+  1453→}
+  1454→
+  1455→/* ---------- bottom nav ---------- */
+  1456→
+  1457→.bottomnav {
+  1458→  position: fixed;
+  1459→  left: 50%;
+  1460→  bottom: 0;
+  1461→  transform: translateX(-50%);
+  1462→  width: min(460px, calc(100% - 16px));
+  1463→  padding: 0 8px calc(8px + env(safe-area-inset-bottom));
+  1464→  z-index: 30;
+  1465→  pointer-events: none;
+  1466→}
+  1467→
+  1468→.bottomnav-inner {
+  1469→  pointer-events: auto;
+  1470→  display: flex;
+  1471→  gap: 2px;
+  1472→  padding: 6px;
+  1473→  border-radius: 24px;
+  1474→  background: var(--nav-bg);
+  1475→  border: 1px solid var(--line);
+  1476→  box-shadow: var(--shadow-lift);
+  1477→  backdrop-filter: blur(18px) saturate(1.4);
+  1478→  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  1479→}
+  1480→
+  1481→.nav-item {
+  1482→  flex: 1;
+  1483→  display: flex;
+  1484→  flex-direction: column;
+  1485→  align-items: center;
+  1486→  gap: 3px;
+  1487→  padding: 8px 4px 7px;
+  1488→  border-radius: 18px;
+  1489→  color: var(--muted);
+  1490→  font-size: 10.5px;
+  1491→  font-weight: 600;
+  1492→  letter-spacing: 0.01em;
+  1493→  transition: background 0.2s ease, color 0.2s ease;
+  1494→}
+  1495→
+  1496→.nav-item[data-active="true"] {
+  1497→  color: var(--ink);
+  1498→  background: var(--card);
+  1499→  box-shadow: 0 1px 3px rgba(20, 10, 4, 0.1), 0 0 0 1px var(--line);
+  1500→}
+  1501→
+  1502→.nav-item:active {
+  1503→  transform: scale(0.96);
+  1504→}
+  1505→
+  1506→/* ---------- toast ---------- */
+  1507→
+  1508→.toast {
+  1509→  position: fixed;
+  1510→  left: 50%;
+  1511→  bottom: calc(104px + env(safe-area-inset-bottom));
+  1512→  transform: translateX(-50%);
+  1513→  z-index: 80;
+  1514→  max-width: min(420px, calc(100vw - 36px));
+  1515→  padding: 11px 18px;
+  1516→  border-radius: 999px;
+  1517→  background: var(--ink);
+  1518→  color: var(--bg);
+  1519→  font-size: 13px;
+  1520→  font-weight: 500;
+  1521→  text-align: center;
+  1522→  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.6);
+  1523→  animation: toast-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  1524→}
+  1525→
+  1526→@keyframes toast-in {
+  1527→  from {
+  1528→    opacity: 0;
+  1529→    transform: translate(-50%, 10px) scale(0.96);
+  1530→  }
+  1531→  to {
+  1532→    opacity: 1;
+  1533→    transform: translate(-50%, 0) scale(1);
+  1534→  }
+  1535→}
+  1536→
+  1537→/* ---------- responsive ---------- */
+  1538→
+  1539→@media (min-width: 700px) {
+  1540→  .app {
+  1541→    padding-inline: 28px;
+  1542→  }
+  1543→
+  1544→  .bottomnav {
+  1545→    bottom: 18px;
+  1546→    width: 460px;
+  1547→    padding-bottom: 0;
+  1548→  }
+  1549→
+  1550→  .bottomnav-inner {
+  1551→    border-radius: 22px;
+  1552→  }
+  1553→
+  1554→  .toast {
+  1555→    bottom: 96px;
+  1556→  }
+  1557→}
+  1558→
+  1559→@media (max-width: 360px) {
+  1560→  .app {
+  1561→    padding-inline: 14px;
+  1562→  }
+  1563→
+  1564→  .mode-tab {
+  1565→    font-size: 11.5px;
+  1566→  }
+  1567→
+  1568→  .timer-card {
+  1569→    padding-inline: 14px;
+  1570→  }
+  1571→
+  1572→  .main-btn {
+  1573→    min-width: 148px;
+  1574→    padding: 0 24px;
+  1575→  }
+  1576→
+  1577→  .ring-wrap {
+  1578→    width: min(70vw, 268px);
+  1579→  }
+  1580→}
+  1581→
+  1582→@media (prefers-reduced-motion: reduce) {
+  1583→  *,
+  1584→  *::before,
+  1585→  *::after {
+  1586→    animation-duration: 0.01ms !important;
+  1587→    animation-iteration-count: 1 !important;
+  1588→    transition-duration: 0.01ms !important;
+  1589→  }
+  1590→}
+  1591→

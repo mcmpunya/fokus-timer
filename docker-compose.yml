@@ -1,0 +1,47 @@
+# ── Fokus + Caddy (automatic HTTPS) ───────────────────────────────────────────
+# 1. Point your domain's DNS A record at this server.
+# 2. Create a .env next to this file:
+#      FOKUS_DOMAIN=fokus.example.com
+#      GOOGLE_CLIENT_ID=...apps.googleusercontent.com
+#      GOOGLE_CLIENT_SECRET=...
+# 3. Register https://fokus.example.com/api/auth/callback in Google Console.
+# 4. docker compose up -d --build
+#
+# VAPID keys are generated once and stored in the fokus-data volume; keep that
+# volume (or set VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY) or subscriptions break.
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      BASE_URL: https://${FOKUS_DOMAIN}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      # Optional: fixed VAPID keys (npx web-push generate-vapid-keys)
+      # VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      # VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      # VAPID_SUBJECT: mailto:you@example.com
+    volumes:
+      - fokus-data:/app/data
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      FOKUS_DOMAIN: ${FOKUS_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - app
+
+volumes:
+  fokus-data:
+  caddy-data:
+  caddy-config:

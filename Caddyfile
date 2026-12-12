@@ -1,0 +1,10 @@
+# Caddy reverse proxy: automatic HTTPS certificates via Let's Encrypt.
+# The domain comes from the FOKUS_DOMAIN env var (see docker-compose.yml).
+
+{$FOKUS_DOMAIN} {
+	encode gzip zstd
+	reverse_proxy app:3000 {
+		# Long-lived connections are not used; plain HTTP/1.1 upstream is fine.
+		header_up X-Forwarded-Proto {scheme}
+	}
+}
