@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
-import { isGoogleConfigured, redirectUri } from "../../../../lib/auth";
+import { isGoogleConfigured, redirectUri, appUrl } from "../../../../lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +8,7 @@ const SCOPES = ["openid", "email", "profile"];
 
 export async function GET(request) {
   if (!isGoogleConfigured()) {
-    return NextResponse.redirect(new URL("/?auth=unconfigured", request.url));
+    return NextResponse.redirect(appUrl(request, "/?auth=unconfigured"));
   }
 
   const state = randomBytes(16).toString("hex");

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { isGoogleConfigured, upsertUser, createSession, sessionCookie, redirectUri } from "../../../../lib/auth";
+import { isGoogleConfigured, upsertUser, createSession, sessionCookie, redirectUri, appUrl } from "../../../../lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,7 @@ function decodeIdToken(idToken) {
 }
 
 export async function GET(request) {
-  const failure = (reason) => NextResponse.redirect(new URL(`/?auth=${reason}`, request.url));
+  const failure = (reason) => NextResponse.redirect(appUrl(request, `/?auth=${reason}`));
 
   if (!isGoogleConfigured()) return failure("unconfigured");
 
@@ -65,7 +65,7 @@ export async function GET(request) {
   });
 
   const session = createSession(user.id);
-  const response = NextResponse.redirect(new URL("/?auth=ok", request.url));
+  const response = NextResponse.redirect(appUrl(request, "/?auth=ok"));
   response.cookies.set(sessionCookie(session.token));
   return response;
 }
