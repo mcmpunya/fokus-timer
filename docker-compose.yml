@@ -4,8 +4,14 @@
 #      FOKUS_DOMAIN=fokus.example.com
 #      GOOGLE_CLIENT_ID=...apps.googleusercontent.com
 #      GOOGLE_CLIENT_SECRET=...
+#    You can set BASE_URL instead of FOKUS_DOMAIN for the app (e.g. behind
+#    your own proxy), but Caddy still needs FOKUS_DOMAIN — remove the caddy
+#    service if you bring your own reverse proxy.
 # 3. Register https://fokus.example.com/api/auth/callback in Google Console.
 # 4. docker compose up -d --build
+#    After ANY .env change run `docker compose up -d` again (a plain restart
+#    won't re-read env) — then check `docker compose logs app` for the
+#    "[auth] base URL" line.
 #
 # VAPID keys are generated once and stored in the fokus-data volume; keep that
 # volume (or set VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY) or subscriptions break.
@@ -15,7 +21,11 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      BASE_URL: https://${FOKUS_DOMAIN}
+      # OAuth base resolution: BASE_URL > FOKUS_DOMAIN > proxy headers.
+      # No default on purpose — an unset BASE_URL must stay empty so the app
+      # falls through to FOKUS_DOMAIN / X-Forwarded-* headers.
+      BASE_URL: ${BASE_URL:-}
+      FOKUS_DOMAIN: ${FOKUS_DOMAIN:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       # Optional: fixed VAPID keys (npx web-push generate-vapid-keys)
@@ -33,7 +43,7 @@ services:
       - "443:443"
       - "443:443/udp" # HTTP/3
     environment:
-      FOKUS_DOMAIN: ${FOKUS_DOMAIN}
+      FOKUS_DOMAIN: ${FOKUS_DOMAIN:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

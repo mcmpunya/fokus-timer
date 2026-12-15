@@ -118,7 +118,84 @@ fokus.example.com {
 }
 ```
 
-## 6. Environment variables
+## 6. Troubleshooting Google login in Docker
+
+Works locally but not in Docker? It is almost always the OAuth base URL
+resolving differently inside the container. The app resolves it as:
+
+```
+BASE_URL  >  FOKUS_DOMAIN (https:// prefixed)  >  X-Forwarded-Host/Proto headers  >  request host
+```
+
+Checklist, in order:
+
+1. **See what the app actually uses** — the effective base is logged at boot:
+   ```bash
+   docker compose logs app | grep "auth"
+   # [auth] base URL: https://fokus.example.com     <- good
+   # [auth] base URL: not set — using proxy headers / request host
+   ```
+2. **Verify the env reached the container** (a `.env` next to
+   `docker-compose.yml` is read by compose; a `.env` elsewhere is not):
+   ```bash
+   docker compose exec app printenv | grep -E "BASE_URL|FOKUS_DOMAIN|GOOGLE"
+   ```
+3. **Recreate the container after any `.env` change** — `docker compose restart`
+   keeps the old environment; run `docker compose up -d` instead.
+4. **Check the redirect URI actually sent** from outside:
+   ```bash
+   curl -sI https://fokus.example.com/api/auth/google | grep -i location
+   # redirect_uri must be https%3A%2F%2Ffokus.example.com%2Fapi%2Fauth%2Fcallback
+   ```
+   It must match Google Console → Credentials → *Authorised redirect URIs*
+   **exactly**: same scheme (https), same host, no trailing slash, and
+   `/api/auth/callback` at the end. Add both the domain origin and the
+   redirect URI as separate entries.
+5. **`Error 400: redirect_uri_mismatch` from Google** — the URI in the
+   browser's address bar on the error page tells you what was actually sent;
+   fix BASE_URL/FOKUS_DOMAIN to match what is registered.
+6. **Logged in, then bounced to the wrong host after login** — the session
+   cookie is per-origin. Open the app at exactly the BASE_URL origin (e.g.
+   `https://fokus.example.com`, not `http://server-ip:3000`).
+
+## 7. Android: alarm sound and getting the app back
+
+What happens when a session ends on Android depends on the app state:
+
+| State | What fires |
+| --- | --- |
+| App open, screen on | In-app chime + toast (screen stays on via wake lock while a session runs) |
+| Screen off / app in background | Server-sent push → system notification with sound + vibration |
+| Browser fully stopped by the OS | The push waits at the push service; it shows as soon as Chrome reconnects |
+
+A web app cannot force itself to the foreground — Android only allows that
+for native apps. The closest equivalent is a **heads-up notification**:
+it slides over whatever you're doing, plays the alarm sound, and tapping it
+focuses or reopens Fokus (the service worker does this on `notificationclick`).
+The timer state survives because it is persisted with a timestamp, so the
+app comes back showing the correct remaining time.
+
+To make it behave like a real alarm on Android:
+
+1. **Install Fokus to the home screen** and open it from there (notifications
+   and push work best from the installed PWA).
+2. **Give the site's notification channel high importance**: Android
+   Settings → Apps → Chrome (or your browser) → Notifications → find the
+   Fokus/site entry → allow, set to *Urgent/Heads-up*, pick a loud alarm
+   sound, enable lock-screen display. (This channel is created the first
+   time the site sends a notification — trigger one with *Send test
+   notification* first.)
+3. **Exempt the browser from battery optimization**: Settings → Apps →
+   Chrome → Battery → *Unrestricted*. Otherwise Android may delay the push
+   that sounds the alarm.
+4. Test with *Send test notification* in Settings, then run a 1-minute
+   focus session with the screen off.
+
+Wake lock note: while a session runs and Fokus is on screen, the app keeps
+the display awake so the chime can play on time; lock the phone and the
+lock is released automatically — the push notification takes over.
+
+## 8. Environment variables
 
 See `.env.example` for the full list. The important ones for external
 hosting:

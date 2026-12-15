@@ -1,4 +1,4 @@
-const CACHE = "fokus-shell-v2";
+const CACHE = "fokus-shell-v3";
 const PRECACHE = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 // Notification copy used when a push arrives while the app is closed.
@@ -100,8 +100,10 @@ self.addEventListener("push", (event) => {
         icon: "/icon-192.png",
         badge: "/icon-192.png",
         tag: "fokus-session",
-        renotify: false,
+        renotify: true, // re-sound when a new session-end replaces an undismissed alert
+        requireInteraction: true, // stays in the shade until tapped or dismissed
         vibrate: mode === "focus" ? [140, 70, 140] : [90, 60, 90],
+        timestamp: Date.now(),
         silent: false, // system notification sound: the only sound that works while closed
         data: { url: "/" },
       });

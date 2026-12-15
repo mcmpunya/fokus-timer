@@ -307,6 +307,46 @@ export default function App() {
 
   const timer = usePomodoro(settings, handleComplete, { onSchedule: schedulePush, onCancel: cancelPush });
 
+  // Keep the screen awake while a session runs and the app is on screen.
+  // Android freezes off-screen pages, which also stops Web Audio — with the
+  // wake lock the completion chime can play while the phone sits on the desk.
+  // The lock is released automatically by the browser when the page is hidden
+  // (screen off / app switch) and re-acquired when it becomes visible again.
+  useEffect(() => {
+    if (timer.status !== "running" || typeof navigator === "undefined" || !("wakeLock" in navigator)) return;
+    let lock = null;
+    let cancelled = false;
+    const acquire = async () => {
+      try {
+        if (cancelled || lock || document.visibilityState !== "visible") return;
+        const handle = await navigator.wakeLock.request("screen");
+        if (cancelled) {
+          handle.release().catch(() => {});
+          return;
+        }
+        lock = handle;
+        lock.addEventListener("release", () => {
+          if (lock === handle) lock = null;
+        });
+      } catch {
+        // Wake lock is best-effort: battery saver or OS policy may refuse it.
+      }
+    };
+    acquire();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") acquire();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (lock) {
+        lock.release().catch(() => {});
+        lock = null;
+      }
+    };
+  }, [timer.status]);
+
   // Live countdown in the document title.
   useEffect(() => {
     if (typeof document === "undefined") return;
