@@ -124,32 +124,11 @@ export function IconClose({ size = 16 }) {
   );
 }
 
-export function IconLogOut({ size = 17 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M14.5 8V6.5A2.5 2.5 0 0 0 12 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H12a2.5 2.5 0 0 0 2.5-2.5V16" />
-      <path d="M9.5 12h10.5" />
-      <path d="m16.5 8.5 3.5 3.5-3.5 3.5" />
-    </svg>
-  );
-}
-
 export function IconVolume({ size = 16 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M4 9.5h3.5L12 5.8v12.4l-4.5-3.7H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z" />
       <path d="M16 8.5a5 5 0 0 1 0 7" />
-    </svg>
-  );
-}
-
-export function IconGoogle({ size = 19 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <path fill="#4285F4" d="M22.5 12.24c0-.78-.07-1.53-.2-2.25H12v4.26h5.9a5.05 5.05 0 0 1-2.19 3.31v2.75h3.54c2.07-1.9 3.25-4.71 3.25-8.07Z" />
-      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.65l-3.54-2.75c-.98.66-2.23 1.05-3.74 1.05-2.87 0-5.3-1.94-6.17-4.55H2.17v2.84A11 11 0 0 0 12 23Z" />
-      <path fill="#FBBC05" d="M5.83 14.1A6.6 6.6 0 0 1 5.48 12c0-.73.13-1.44.35-2.1V7.06H2.17a11 11 0 0 0 0 9.88l3.66-2.84Z" />
-      <path fill="#EA4335" d="M12 5.35c1.62 0 3.07.56 4.21 1.66l3.15-3.15A10.6 10.6 0 0 0 12 1a11 11 0 0 0-9.83 6.06l3.66 2.84C6.7 7.29 9.13 5.35 12 5.35Z" />
     </svg>
   );
 }

@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "../../../lib/auth";
+import { localUser } from "../../../lib/auth";
 import db from "../../../lib/db";
 import { normalizeSettings } from "../../../lib/settings";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const user = await getSessionUser();
+export async function GET(request) {
+  const user = localUser(request);
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const row = db.prepare("SELECT json FROM settings WHERE user_id = ?").get(user.id);
   let settings = null;
@@ -21,7 +21,7 @@ export async function GET() {
 }
 
 export async function PUT(request) {
-  const user = await getSessionUser();
+  const user = localUser(request);
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   let body = null;

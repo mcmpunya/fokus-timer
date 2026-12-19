@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata = {
   title: "Fokus — Pomodoro Timer",
   description:
-    "A calm pomodoro timer with gentle sounds, daily stats, and settings that follow your Google account.",
+    "A calm pomodoro timer with gentle sounds, daily stats, and settings that stay in sync on your device.",
   applicationName: "Fokus",
   manifest: "/manifest.webmanifest",
   icons: {

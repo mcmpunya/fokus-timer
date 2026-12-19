@@ -5,11 +5,8 @@ import { DEFAULT_SETTINGS, SOUND_OPTIONS } from "../lib/settings";
 import { formatMinutes } from "../lib/storage";
 import {
   IconCheck,
-  IconClose,
   IconCloud,
   IconDownload,
-  IconGoogle,
-  IconLogOut,
   IconUser,
   IconVolume,
 } from "./Icons";
@@ -80,7 +77,7 @@ function SoundOptions({ value, onChange, t }) {
 }
 
 const SettingsScreen = forwardRef(function SettingsScreen(
-  { settings, updateSettings, t, lang, user, googleConfigured, syncState, authReady, onSignIn, onSignOut, notifPermission, onRequestNotifications, pushReady, onTestPush, installPrompt, onInstall, standalone },
+  { settings, updateSettings, t, lang, syncState, localId, notifPermission, onRequestNotifications, pushReady, onTestPush, installPrompt, onInstall, standalone },
   ref
 ) {
   const accountRef = useRef(null);
@@ -311,82 +308,41 @@ const SettingsScreen = forwardRef(function SettingsScreen(
       <div className="settings-group" id="account-group" ref={accountRef}>
         <h3 className="group-title">{t("settings.account")}</h3>
         <div className="settings-card">
-          {user ? (
-            <>
-              <div className="account-user">
-                <div className="account-avatar">
-                  {user.picture ? (
-                    <img src={user.picture} alt="" referrerPolicy="no-referrer" />
-                  ) : (
-                    <span className="avatar-fallback">{(user.name || "F").slice(0, 1).toUpperCase()}</span>
-                  )}
-                </div>
-                <div style={{ minWidth: 0 }}>
-                  <div className="account-name">
-                    {user.name}
-                    {user.provider === "demo" && <span className="badge">{t("settings.demoBadge")}</span>}
-                  </div>
-                  <div className="account-email">{user.email}</div>
-                </div>
-              </div>
-              <div className="account-status">
-                <IconCloud size={16} />
-                <span>
-                  {user.provider === "demo" ? t("settings.demoHint") : t("settings.syncHint")}
-                  {syncState === "syncing" && (
-                    <span className="sync-chip" style={{ marginLeft: 8 }}>
-                      {t("settings.syncing")}
-                    </span>
-                  )}
-                  {syncState === "synced" && (
-                    <span className="sync-chip" style={{ marginLeft: 8 }}>
-                      <IconCheck size={13} />
-                      {t("settings.synced")}
-                    </span>
-                  )}
-                  {syncState === "offline" && (
-                    <span className="sync-chip" style={{ marginLeft: 8, color: "var(--muted)" }}>
-                      {t("settings.savedDevice")}
-                    </span>
-                  )}
+          <div className="account-user">
+            <div className="account-avatar">
+              <IconUser size={19} />
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div className="account-name">{t("settings.localAccount")}</div>
+              <div className="account-email">{t("settings.localAccountHint")}</div>
+            </div>
+          </div>
+          <div className="account-status">
+            <IconCloud size={16} />
+            <span>
+              {t("settings.syncHint")}
+              {syncState === "syncing" && (
+                <span className="sync-chip" style={{ marginLeft: 8 }}>
+                  {t("settings.syncing")}
                 </span>
-              </div>
-              <div className="account-actions">
-                <button type="button" className="btn-ghost" onClick={onSignOut}>
-                  <IconLogOut size={17} />
-                  {t("settings.signOut")}
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="account-hint">
-                <strong>{t("settings.signInHint")}</strong>
-                <div style={{ marginTop: 6 }}>{t("settings.syncHint")}</div>
-                {googleConfigured ? (
-                  <a className="google-btn" href="/api/auth/google">
-                    <IconGoogle />
-                    {t("settings.google")}
-                  </a>
-                ) : (
-                  <button type="button" className="google-btn" onClick={onSignIn} disabled={!authReady}>
-                    <IconGoogle />
-                    {t("settings.google")}
-                  </button>
-                )}
-              </div>
-              {!googleConfigured && (
-                <div className="demo-box">
-                  <strong>{t("settings.googleUnavailable")}</strong>
-                  {t("settings.demoNote")}
-                  <div>
-                    <button type="button" onClick={onSignIn}>
-                      {t("settings.useDemo")}
-                    </button>
-                  </div>
-                </div>
               )}
-            </>
+              {syncState === "synced" && (
+                <span className="sync-chip" style={{ marginLeft: 8 }}>
+                  <IconCheck size={13} />
+                  {t("settings.synced")}
+                </span>
+              )}
+              {syncState === "offline" && (
+                <span className="sync-chip" style={{ marginLeft: 8, color: "var(--muted)" }}>
+                  {t("settings.savedDevice")}
+                </span>
+              )}
+            </span>
+          </div>
+          {localId && (
+            <div className="account-email" style={{ padding: "12px 18px 16px", wordBreak: "break-all" }}>
+              {t("settings.deviceId")}: {localId}
+            </div>
           )}
         </div>
       </div>

@@ -13,6 +13,7 @@ import {
 } from "../lib/storage";
 import { playSound } from "../lib/sound";
 import { translate } from "../lib/i18n";
+import { localUserId, USER_HEADER } from "../lib/identity";
 import { usePomodoro } from "./usePomodoro";
 import TimerScreen from "./TimerScreen";
 import StatsScreen from "./StatsScreen";
@@ -47,9 +48,9 @@ export default function App() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [stats, setStats] = useState({ days: {} });
   const [screen, setScreen] = useState("timer");
-  const [user, setUser] = useState(null);
-  const [googleConfigured, setGoogleConfigured] = useState(false);
-  const [authReady, setAuthReady] = useState(false);
+  // Local account identity (localStorage) — no sign-in. Set once on mount.
+  const [localId, setLocalId] = useState(null);
+  const localIdRef = useRef(null);
   const [syncState, setSyncState] = useState("synced");
   const [notifPermission, setNotifPermission] = useState("default");
   const [pushSub, setPushSub] = useState(null);
@@ -84,54 +85,15 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2800);
   }, []);
 
-  // Local settings and stats load synchronously after mount.
+  // Local settings and stats load synchronously after mount, together with
+  // the installation's local account id (created on first use).
   useEffect(() => {
     setSettings(loadLocalSettings());
     setStats(loadLocalStats());
+    const id = localUserId();
+    localIdRef.current = id;
+    setLocalId(id);
     setReady(true);
-  }, []);
-
-  // Surface the outcome of an OAuth round-trip (?auth=...) and clean the URL.
-  useEffect(() => {
-    if (!ready) return;
-    const params = new URLSearchParams(window.location.search);
-    const auth = params.get("auth");
-    if (!auth) return;
-    if (auth === "ok") showToast(translate(lang, "toast.signedIn"));
-    else if (auth === "unconfigured") showToast(translate(lang, "toast.googleNotConfigured"));
-    else if (auth === "denied") showToast(translate(lang, "toast.authDenied"));
-    else showToast(translate(lang, "toast.authFailed"));
-    params.delete("auth");
-    const query = params.toString();
-    window.history.replaceState({}, "", window.location.pathname + (query ? `?${query}` : ""));
-  }, [ready, lang, showToast]);
-
-  // Auth state.
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const [sessionRes, configRes] = await Promise.all([
-          fetch("/api/auth/session", { cache: "no-store" }),
-          fetch("/api/auth/config", { cache: "no-store" }),
-        ]);
-        if (sessionRes.ok) {
-          const data = await sessionRes.json();
-          if (!cancelled) setUser(data.user || null);
-        }
-        if (configRes.ok) {
-          const config = await configRes.json();
-          if (!cancelled) setGoogleConfigured(Boolean(config.google));
-        }
-      } catch {
-        // offline first run: the app keeps working with local storage
-      } finally {
-        if (!cancelled) setAuthReady(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
   // Theme + language on the document element.
@@ -146,21 +108,22 @@ export default function App() {
     });
   }, [ready, resolvedTheme, lang]);
 
-  // Persist settings locally and mirror them to the signed-in account.
+  // Persist settings locally and mirror them to this installation's account
+  // on the server (keyed by the localStorage identity — no sign-in needed).
   useEffect(() => {
     if (!ready) return;
     saveLocalSettings(settings);
   }, [settings, ready]);
 
   useEffect(() => {
-    if (!user || !ready) return;
+    if (!ready || !localIdRef.current) return;
     setSyncState("syncing");
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
         const response = await fetch("/api/settings", {
           method: "PUT",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", [USER_HEADER]: localIdRef.current },
           body: JSON.stringify({ settings }),
           signal: controller.signal,
         });
@@ -174,19 +137,21 @@ export default function App() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [settings, user, ready]);
+  }, [settings, localId, ready]);
 
-  // Pull account settings and stats once after sign-in.
+  // Pull this installation's server-side settings and stats once on launch.
   const loadRemote = useCallback(async () => {
+    const id = localIdRef.current;
+    if (!id) return;
     try {
-      const response = await fetch("/api/settings", { cache: "no-store" });
+      const response = await fetch("/api/settings", { cache: "no-store", headers: { [USER_HEADER]: id } });
       if (response.ok) {
         const data = await response.json();
         if (data.settings) setSettings(normalizeSettings(data.settings));
       } else if (response.status === 404) {
         await fetch("/api/settings", {
           method: "PUT",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", [USER_HEADER]: id },
           body: JSON.stringify({ settings: settingsRef.current }),
         });
       }
@@ -194,7 +159,7 @@ export default function App() {
       // offline is fine
     }
     try {
-      const response = await fetch("/api/stats", { cache: "no-store" });
+      const response = await fetch("/api/stats", { cache: "no-store", headers: { [USER_HEADER]: id } });
       if (response.ok) {
         const data = await response.json();
         const merged = mergeRemoteStats(statsRef.current, data.days);
@@ -207,14 +172,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (user) loadRemote();
-  }, [user, loadRemote]);
+    if (localId) loadRemote();
+  }, [localId, loadRemote]);
 
   const pushStats = useCallback(async (key, day) => {
+    const id = localIdRef.current;
+    if (!id) return;
     try {
       await fetch("/api/stats", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", [USER_HEADER]: id },
         body: JSON.stringify({ date: key, sessions: day.sessions, focusMinutes: day.focusMinutes }),
       });
     } catch {
@@ -309,7 +276,7 @@ export default function App() {
         setStats(next);
         saveLocalStats(next);
         const day = next.days[key];
-        if (user) pushStats(key, day);
+        pushStats(key, day);
       }
 
       const currentSettings = settingsRef.current;
@@ -355,7 +322,7 @@ export default function App() {
       }
       showToast(type === "focus" ? translate(lang, "timer.completeFocus") : translate(lang, "timer.completeBreak"));
     },
-    [lang, pushStats, showToast, startAlarm, user]
+    [lang, pushStats, showToast, startAlarm]
   );
 
   // ── Web Push: server-side schedule so notifications fire when the app is closed.
@@ -480,7 +447,11 @@ export default function App() {
             await fetch("/api/push/subscribe", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ endpoint: sub.endpoint, keys: sub.toJSON().keys }),
+              body: JSON.stringify({
+                endpoint: sub.endpoint,
+                keys: sub.toJSON().keys,
+                userId: localIdRef.current || undefined,
+              }),
             });
           } catch {}
         }
@@ -537,7 +508,7 @@ export default function App() {
       await fetch("/api/push/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ endpoint: sub.endpoint, keys: json.keys }),
+        body: JSON.stringify({ endpoint: sub.endpoint, keys: json.keys, userId: localIdRef.current || undefined }),
       });
       setPushSub(sub);
       return sub;
@@ -601,33 +572,6 @@ export default function App() {
       notify("toast.testPushFailed");
     }
   }, [ensurePushSubscription, showToast]);
-
-  const signIn = useCallback(async () => {
-    if (googleConfigured) {
-      window.location.href = "/api/auth/google";
-      return;
-    }
-    try {
-      const response = await fetch("/api/auth/demo", { method: "POST" });
-      if (!response.ok) throw new Error("demo sign-in failed");
-      const data = await response.json();
-      setUser(data.user);
-      showToast(translate(settingsRef.current.language, "toast.signedIn"));
-    } catch {
-      showToast(translate(settingsRef.current.language, "toast.offline"));
-    }
-  }, [googleConfigured, showToast]);
-
-  const signOut = useCallback(async () => {
-    try {
-      await fetch("/api/auth/signout", { method: "POST" });
-    } catch {
-      // clear the local session anyway
-    }
-    setUser(null);
-    setSyncState("synced");
-    showToast(translate(settingsRef.current.language, "toast.signedOut"));
-  }, [showToast]);
 
   const installApp = useCallback(async () => {
     if (!installPrompt) return;
@@ -694,16 +638,10 @@ export default function App() {
                 document.querySelector("#account-group")?.scrollIntoView({ behavior: "smooth", block: "start" });
               }, 80);
             }}
-            aria-label={user ? user.name : t("settings.account")}
-            title={user ? user.name : t("settings.account")}
+            aria-label={t("settings.account")}
+            title={t("settings.account")}
           >
-            {user?.picture ? (
-              <img className="avatar-img" src={user.picture} alt="" referrerPolicy="no-referrer" />
-            ) : user ? (
-              <span className="avatar-fallback">{(user.name || "F").slice(0, 1).toUpperCase()}</span>
-            ) : (
-              <IconUser size={18} />
-            )}
+            <IconUser size={18} />
           </button>
         </div>
       </header>
@@ -728,12 +666,8 @@ export default function App() {
             updateSettings={updateSettings}
             t={t}
             lang={lang}
-            user={user}
-            googleConfigured={googleConfigured}
             syncState={syncState}
-            authReady={authReady}
-            onSignIn={signIn}
-            onSignOut={signOut}
+            localId={localId}
             notifPermission={notifPermission}
             onRequestNotifications={requestNotifications}
             pushReady={Boolean(pushSub) && notifPermission === "granted"}

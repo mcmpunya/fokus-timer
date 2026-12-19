@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "../../../lib/auth";
+import { localUser } from "../../../lib/auth";
 import db from "../../../lib/db";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const user = await getSessionUser();
+export async function GET(request) {
+  const user = localUser(request);
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const rows = db
     .prepare("SELECT date, sessions, focus_minutes FROM daily_stats WHERE user_id = ? ORDER BY date")
@@ -20,7 +20,7 @@ export async function GET() {
 }
 
 export async function PUT(request) {
-  const user = await getSessionUser();
+  const user = localUser(request);
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   let body = null;

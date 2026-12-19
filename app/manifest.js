@@ -3,7 +3,7 @@ export default function manifest() {
     name: "Fokus — Pomodoro Timer",
     short_name: "Fokus",
     description:
-      "A calm pomodoro timer with gentle sounds, daily stats, and settings that follow your Google account.",
+      "A calm pomodoro timer with gentle sounds, daily stats, and settings that stay in sync on your device.",
     id: "/",
     start_url: "/",
     scope: "/",

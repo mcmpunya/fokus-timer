@@ -4,10 +4,14 @@ export async function register() {
   const { startPushWorker } = await import("./lib/push.js");
   startPushWorker();
 
-  // Surface the OAuth base at boot: the #1 login issue in Docker is a
-  // BASE_URL/FOKUS_DOMAIN that never reached the container, and this line
-  // makes it visible in `docker compose logs app` immediately.
-  const { configuredBase } = await import("./lib/auth.js");
+  // Surface the public origin at boot. It only matters for QStash (Upstash
+  // calls POST /api/push/fire back into the app), but a wrong BASE_URL is the
+  // #1 reason scheduled pushes never arrive — the app looks healthy while
+  // Upstash cannot reach it. This line makes the effective value visible in
+  // `docker compose logs app` immediately.
+  const { configuredBase } = await import("./lib/env.js");
   const base = configuredBase();
-  console.log(`[auth] base URL: ${base || "not set — using proxy headers / request host"}`);
+  console.log(
+    `[fokus] base URL: ${base || "not set — QStash inactive, internal scheduler runs"}`
+  );
 }

@@ -54,9 +54,8 @@ Testing from a phone without deploying:
   `http://localhost:3000` in the phone's browser — it hits your computer and
   counts as a secure context.
 - **Tunnel**: `cloudflared tunnel --url http://localhost:3000` (or ngrok)
-  gives you an `https://…` URL that works for push from any device.
-  Push itself needs no extra config; only Google sign-in would need
-  `BASE_URL` set to the tunnel URL and the redirect URI registered.
+  gives you an `https://…` URL that works for push from any device. Set it as
+  `BASE_URL` if you also want QStash to schedule alarms from the tunnel.
 
 ## 3. Docker + Caddy on a VPS (recommended)
 
@@ -69,18 +68,14 @@ git clone <your-repo> fokus && cd fokus
 
 cat > .env <<'EOF'
 FOKUS_DOMAIN=fokus.example.com
-GOOGLE_CLIENT_ID=1234-abc.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=...
+# optional — external alarm scheduler via Upstash QStash:
+# QSTASH_TOKEN=...
+# QSTASH_CURRENT_SIGNING_KEY=...
+# QSTASH_NEXT_SIGNING_KEY=...
 EOF
 
 docker compose up -d --build
 ```
-
-Before that, in Google Cloud Console → Credentials → OAuth client:
-
-1. Authorised JavaScript origin: `https://fokus.example.com`
-2. Authorised redirect URI: `https://fokus.example.com/api/auth/callback`
-   (= `BASE_URL` + `/api/auth/callback` — compose sets `BASE_URL` already)
 
 Notes:
 
@@ -96,8 +91,8 @@ Works well — they run long-lived containers:
 
 - Create a service from this repo (Dockerfile is detected automatically).
 - Add a **persistent volume** mounted at `/app/data`.
-- Set env vars: `BASE_URL=https://<your-app-url>`, Google keys,
-  optionally `VAPID_*`.
+- Set env vars: `BASE_URL=https://<your-app-url>`, optionally `QSTASH_*`
+  and `VAPID_*`.
 - Make sure the platform does not sleep the service on idle (Render free
   tier spins down — that kills push scheduling; paid tier or a
   cron ping `/api/push/key` every minute as a cheap workaround).
@@ -118,45 +113,30 @@ fokus.example.com {
 }
 ```
 
-## 6. Troubleshooting Google login in Docker
+## 6. Accounts and data sync (no sign-in)
 
-Works locally but not in Docker? It is almost always the OAuth base URL
-resolving differently inside the container. The app resolves it as:
+There is no login any more. Each browser installation owns a random
+`local_…` account id, generated once and kept in `localStorage`; the app
+sends it as the `x-fokus-user` header on sync requests, and the server keys
+settings, stats and push subscriptions by it.
 
-```
-BASE_URL  >  FOKUS_DOMAIN (https:// prefixed)  >  X-Forwarded-Host/Proto headers  >  request host
-```
-
-Checklist, in order:
-
-1. **See what the app actually uses** — the effective base is logged at boot:
-   ```bash
-   docker compose logs app | grep "auth"
-   # [auth] base URL: https://fokus.example.com     <- good
-   # [auth] base URL: not set — using proxy headers / request host
-   ```
-2. **Verify the env reached the container** (a `.env` next to
-   `docker-compose.yml` is read by compose; a `.env` elsewhere is not):
-   ```bash
-   docker compose exec app printenv | grep -E "BASE_URL|FOKUS_DOMAIN|GOOGLE"
-   ```
-3. **Recreate the container after any `.env` change** — `docker compose restart`
-   keeps the old environment; run `docker compose up -d` instead.
-4. **Check the redirect URI actually sent** from outside:
-   ```bash
-   curl -sI https://fokus.example.com/api/auth/google | grep -i location
-   # redirect_uri must be https%3A%2F%2Ffokus.example.com%2Fapi%2Fauth%2Fcallback
-   ```
-   It must match Google Console → Credentials → *Authorised redirect URIs*
-   **exactly**: same scheme (https), same host, no trailing slash, and
-   `/api/auth/callback` at the end. Add both the domain origin and the
-   redirect URI as separate entries.
-5. **`Error 400: redirect_uri_mismatch` from Google** — the URI in the
-   browser's address bar on the error page tells you what was actually sent;
-   fix BASE_URL/FOKUS_DOMAIN to match what is registered.
-6. **Logged in, then bounced to the wrong host after login** — the session
-   cookie is per-origin. Open the app at exactly the BASE_URL origin (e.g.
-   `https://fokus.example.com`, not `http://server-ip:3000`).
+- The id is a UUID — 122 bits of entropy — so guessing another
+  installation's account is not practical. It is identification, not
+  authentication: anyone who obtains the id can read/write that account's
+  synced data. Fine for a personal deployment; don't expose one instance to
+  untrusted users.
+- Settings and stats always live in `localStorage` first; the server copy is
+  a mirror. Clearing site data removes the account id (a fresh one is
+  created on next launch — the server copy stays, orphaned).
+- Clearing `data/fokus.db` (or the `fokus-data` volume) resets accounts,
+  synced data **and** VAPID keys (push subscriptions stop working until
+  users re-enable notifications).
+- The public origin is still logged at boot:
+  ```bash
+  docker compose logs app | grep "fokus"
+  # [fokus] base URL: https://fokus.example.com     <- QStash callbacks land here
+  # [fokus] base URL: not set — QStash inactive, internal scheduler runs
+  ```
 
 ## 7. Android: alarm sound and getting the app back
 
@@ -264,8 +244,7 @@ hosting:
 
 | Variable | Purpose |
 | --- | --- |
-| `BASE_URL` | Public origin; used for the Google OAuth redirect URI. **Must match what the browser sees.** |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google sign-in (omit → demo account). |
-| `GOOGLE_REDIRECT_URI` | Full redirect URI override; wins over `BASE_URL`. |
+| `BASE_URL` | Public origin; required for QStash callbacks to reach the app. **Must match what the browser sees.** |
+| `QSTASH_TOKEN` / `QSTASH_CURRENT_SIGNING_KEY` / `QSTASH_NEXT_SIGNING_KEY` | External alarm scheduler via Upstash (optional; needs `BASE_URL`/`FOKUS_DOMAIN`). |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Fixed push keys (recommended when deploying fresh, so DB resets don't break subscriptions). Generate with `npx web-push generate-vapid-keys`. |
 | `FOKUS_DB` | SQLite path (default `./data/fokus.db`, `/app/data/fokus.db` in Docker). |

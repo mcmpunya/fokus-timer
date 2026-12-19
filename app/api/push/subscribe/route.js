@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import db from "../../../../lib/db";
-import { getSessionUser } from "../../../../lib/auth";
+import { isValidLocalUserId } from "../../../../lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -27,13 +27,16 @@ export async function POST(request) {
     return NextResponse.json({ error: "invalid_keys" }, { status: 400 });
   }
 
-  const user = await getSessionUser();
+  // Optional local account id (no sign-in): associated with the subscription
+  // so the server knows which installation owns it.
+  const userId = isValidLocalUserId(body?.userId) ? body.userId : null;
+
   db.prepare(
     `INSERT INTO push_subscriptions (endpoint, p256dh, auth, user_id, created_at)
      VALUES (?, ?, ?, ?, ?)
      ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth,
        user_id = excluded.user_id`
-  ).run(endpoint, p256dh, auth, user ? user.id : null, Date.now());
+  ).run(endpoint, p256dh, auth, userId, Date.now());
 
   return NextResponse.json({ ok: true });
 }
