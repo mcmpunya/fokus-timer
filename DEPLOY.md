@@ -97,7 +97,25 @@ Works well — they run long-lived containers:
   tier spins down — that kills push scheduling; paid tier or a
   cron ping `/api/push/key` every minute as a cheap workaround).
 
-## 5. Without Docker (any server with Node 22.5+)
+## 5. Vercel (serverless — limited)
+
+The app builds and runs on Vercel, with one big caveat: the platform mounts
+the project read-only, so `lib/db.js` automatically falls back to an
+ephemeral SQLite copy in `/tmp` (you'll see one
+`[fokus] cannot open ... falling back to ephemeral` line at boot). What that
+means in practice:
+
+- Settings/stats sync works while an instance stays warm, but **every cold
+  start begins from an empty database** — synced data disappears, push
+  subscriptions are lost and VAPID keys are regenerated, so the alarm push
+  stops until notifications are toggled off/on again.
+- QStash scheduling itself is stateless, but delivery depends on the
+  subscription rows above, so it suffers the same resets.
+- Fine for trying the app out or a demo. For real daily use (accounts that
+  keep their history, alarms that keep working) use the Docker/VPS flow in
+  section 3, or an external database.
+
+## 6. Without Docker (any server with Node 22.5+)
 
 ```bash
 npm ci
@@ -113,7 +131,7 @@ fokus.example.com {
 }
 ```
 
-## 6. Accounts and data sync (no sign-in)
+## 7. Accounts and data sync (no sign-in)
 
 There is no login any more. Each browser installation owns a random
 `local_…` account id, generated once and kept in `localStorage`; the app
@@ -138,7 +156,7 @@ settings, stats and push subscriptions by it.
   # [fokus] base URL: not set — QStash inactive, internal scheduler runs
   ```
 
-## 7. Android: alarm sound and getting the app back
+## 8. Android: alarm sound and getting the app back
 
 What happens when a session ends on Android depends on the app state:
 
@@ -175,7 +193,7 @@ Wake lock note: while a session runs and Fokus is on screen, the app keeps
 the display awake so the chime can play on time; lock the phone and the
 lock is released automatically — the push notification takes over.
 
-## 8. QStash (Upstash) as the external alarm scheduler
+## 9. QStash (Upstash) as the external alarm scheduler
 
 By default alarms are delivered by a built-in interval worker in the app
 process. That is fine for a single always-on container, but an external
@@ -237,7 +255,7 @@ broke:
 | `[push] event=…: FAILED (…)` | The push service rejected the send — 404/410 means the subscription died; re-enable notifications in the app. |
 | `attempts >= 3` give-up | Three send attempts failed; the event row is closed. Check network/DNS out of the container. |
 
-## 9. Environment variables
+## 10. Environment variables
 
 See `.env.example` for the full list. The important ones for external
 hosting:
