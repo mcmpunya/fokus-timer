@@ -195,7 +195,69 @@ Wake lock note: while a session runs and Fokus is on screen, the app keeps
 the display awake so the chime can play on time; lock the phone and the
 lock is released automatically — the push notification takes over.
 
-## 8. Environment variables
+## 8. QStash (Upstash) as the external alarm scheduler
+
+By default alarms are delivered by a built-in interval worker in the app
+process. That is fine for a single always-on container, but an external
+scheduler is more robust across restarts and scaling.
+
+Set these in `.env` to switch to QStash:
+
+```
+QSTASH_TOKEN=...
+QSTASH_CURRENT_SIGNING_KEY=...
+QSTASH_NEXT_SIGNING_KEY=
+BASE_URL=https://fokus.example.com   # or FOKUS_DOMAIN — QStash must be able to reach the app
+```
+
+How it works:
+
+- Starting a session publishes a one-shot QStash message
+  (`Upstash-Not-Before` = session end) targeted at `POST /api/push/fire`.
+- At the scheduled second, Upstash calls that endpoint. The call is
+  verified via the HS256 `Upstash-Signature` JWT — issuer must be
+  "Upstash", the token must be unexpired, the `sub` claim must match the
+  fire URL, and the `body` claim must equal `base64url(SHA-256(body))`.
+  Anything unsigned or tampered is rejected with 401.
+- If the push send fails transiently, the endpoint returns 502 and QStash
+  retries (`Upstash-Retries: 3`).
+- Re-scheduling or stopping a timer cancels the pending QStash message too,
+  so a replaced session never rings late.
+- **Safety net:** if the QStash callback never lands (unreachable origin,
+  exhausted retries, rejected signature), the internal worker takes the
+  event over ~90s after it was due. An alarm is never lost silently.
+- With *Repeating alarm* enabled, a closed app hears the alarm again every
+  minute (up to twice more) until the notification's **Stop** is tapped;
+  **Snooze** re-arms it 5 minutes later.
+
+Notes:
+
+- QStash only activates with a public origin: local `npm run dev` keeps
+  using the internal scheduler (Upstash cannot reach `localhost`).
+- Verify the active mode in the logs (`docker compose logs app`):
+  `/api/push/schedule` answers with `"scheduler": "qstash"` or `"internal"`.
+- Free QStash tier is more than enough for personal use.
+
+### Troubleshooting: the timer push didn't fire
+
+Watch the app logs while a session runs. What you see tells you where it
+broke:
+
+| Log line at timer start | Meaning |
+| --- | --- |
+| `[push] alarm scheduled: event=… scheduler=internal` | Internal worker owns it — no QStash env or publish failed (reason logged right above). |
+| `[push] alarm scheduled: event=… scheduler=qstash <id>` | Upstash owns it — the public origin must be reachable from the internet. |
+
+| Log line around the end time | Meaning |
+| --- | --- |
+| *(nothing at all)* + `scheduler=qstash` | Upstash never reached the app: check that `BASE_URL` really is publicly reachable (open `https://your-domain/api/push/fire` — it must answer `404 qstash_not_configured`/`401`, not a proxy error). |
+| `[qstash] fire callback REJECTED` | The request arrived but the signature failed: verify `QSTASH_CURRENT_SIGNING_KEY` matches the Upstash console exactly (both keys are long random strings). |
+| `[push] event=…: QStash callback Ns overdue — internal takeover` | Upstash missed, the app fired it itself — alarm delivered, just late. |
+| `[push] event=…: delivered` | The push left the server. If nothing showed on the phone: check the site's notification channel is set to *Urgent* on Android, and that the app is subscribed (Settings → *Send test notification*). |
+| `[push] event=…: FAILED (…)` | The push service rejected the send — 404/410 means the subscription died; re-enable notifications in the app. |
+| `attempts >= 3` give-up | Three send attempts failed; the event row is closed. Check network/DNS out of the container. |
+
+## 9. Environment variables
 
 See `.env.example` for the full list. The important ones for external
 hosting:

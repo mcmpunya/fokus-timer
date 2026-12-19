@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
-import db from "../../../../lib/db";
+import { cancelAlarmEvents } from "../../../../lib/push";
 
 export const dynamic = "force-dynamic";
 
+// Drops the pending alarm for a device, including the QStash message when
+// the external scheduler owns it.
 export async function POST(request) {
   let body = null;
   try {
@@ -16,6 +18,6 @@ export async function POST(request) {
     return NextResponse.json({ error: "invalid_endpoint" }, { status: 400 });
   }
 
-  db.prepare("DELETE FROM push_events WHERE endpoint = ? AND sent = 0").run(endpoint);
-  return NextResponse.json({ ok: true });
+  const cancelled = await cancelAlarmEvents(endpoint);
+  return NextResponse.json({ ok: true, cancelled });
 }

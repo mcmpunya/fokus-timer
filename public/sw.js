@@ -1,4 +1,4 @@
-const CACHE = "fokus-shell-v3";
+const CACHE = "fokus-shell-v4";
 const PRECACHE = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 // Notification copy used when a push arrives while the app is closed.
@@ -7,11 +7,15 @@ const COPY = {
     focus: { title: "Focus session complete", body: "Great work. Time for a break." },
     break: { title: "Break over", body: "Time to get back to focus." },
     test: { title: "Fokus test notification", body: "Push is working! Session alerts will reach this device." },
+    snooze: "Snooze 5 min",
+    stop: "Stop",
   },
   ms: {
     focus: { title: "Sesi fokus selesai", body: "Kerja bagus. Masa untuk rehat." },
     break: { title: "Rehat tamat", body: "Masa untuk kembali fokus." },
     test: { title: "Notifikasi ujian Fokus", body: "Push berfungsi! Amaran sesi akan sampai ke peranti ini." },
+    snooze: "Tunda 5 min",
+    stop: "Henti",
   },
 };
 
@@ -84,6 +88,9 @@ self.addEventListener("push", (event) => {
   const kind = mode === "test" ? "test" : mode === "focus" ? "focus" : "break";
   const lang = data.lang === "ms" ? "ms" : "en";
   const copy = (COPY[lang] || COPY.en)[kind];
+  // The user's "Repeating alarm" preference, forwarded when snoozing so the
+  // snoozed alarm re-rings the same way as the original one.
+  const repeats = data.rep === true;
 
   event.waitUntil(
     (async () => {
@@ -95,6 +102,8 @@ self.addEventListener("push", (event) => {
         const visible = windows.some((client) => client.visibilityState === "visible");
         if (visible) return;
       }
+      const strings = COPY[lang] || COPY.en;
+      const isTest = mode === "test";
       await self.registration.showNotification(copy.title, {
         body: copy.body,
         icon: "/icon-192.png",
@@ -105,13 +114,54 @@ self.addEventListener("push", (event) => {
         vibrate: mode === "focus" ? [140, 70, 140] : [90, 60, 90],
         timestamp: Date.now(),
         silent: false, // system notification sound: the only sound that works while closed
-        data: { url: "/" },
+        // Real-alarm behaviour: Snooze re-rings in 5 min, Stop silences it
+        // (and cancels the server-side repeats). Test pushes skip the actions.
+        ...(isTest
+          ? {}
+          : { actions: [{ action: "snooze", title: strings.snooze }, { action: "stop", title: strings.stop }] }),
+        data: {
+          url: "/",
+          endpoint: data.endpoint || "",
+          mode: mode === "test" ? "focus" : mode,
+          lang,
+          snoozeable: !isTest,
+          rep: !isTest && repeats,
+        },
       });
     })()
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
+  const data = event.notification.data || {};
+
+  // Snooze: re-schedule the same alarm five minutes out, no app switch.
+  if (event.action === "snooze" && data.endpoint && data.snoozeable) {
+    event.notification.close();
+    event.waitUntil(
+      fetch("/api/push/snooze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint: data.endpoint, mode: data.mode, lang: data.lang, repeat: data.rep === true }),
+      }).catch(() => {})
+    );
+    return;
+  }
+
+  // Stop: silence this alarm and drop the remaining server-side repeats,
+  // so it doesn't ring again a minute later.
+  if (event.action === "stop" && data.endpoint) {
+    event.notification.close();
+    event.waitUntil(
+      fetch("/api/push/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint: data.endpoint }),
+      }).catch(() => {})
+    );
+    return;
+  }
+
   event.notification.close();
   event.waitUntil(
     (async () => {

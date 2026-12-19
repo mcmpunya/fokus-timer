@@ -2,7 +2,7 @@
 const nextConfig = {
   reactStrictMode: true,
   // The preview gateway sends a different Host header; allow dev assets from any origin.
-  allowedDevOrigins: ["*"],
+  allowedDevOrigins: ["fokus-local.alwadykitchen.biz"],
   async headers() {
     return [
       {

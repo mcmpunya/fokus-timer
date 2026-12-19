@@ -17,7 +17,7 @@ import { usePomodoro } from "./usePomodoro";
 import TimerScreen from "./TimerScreen";
 import StatsScreen from "./StatsScreen";
 import SettingsScreen from "./SettingsScreen";
-import { IconChart, IconMoon, IconSliders, IconSun, IconTimer, IconUser } from "./Icons";
+import { IconBell, IconChart, IconMoon, IconSliders, IconSun, IconTimer, IconUser } from "./Icons";
 
 function useResolvedTheme(theme) {
   const [systemDark, setSystemDark] = useState(false);
@@ -53,6 +53,11 @@ export default function App() {
   const [syncState, setSyncState] = useState("synced");
   const [notifPermission, setNotifPermission] = useState("default");
   const [pushSub, setPushSub] = useState(null);
+  const [alarm, setAlarm] = useState(null); // { type: "focus" | "short" | "long" }
+  const ringRef = useRef(null);
+  const snoozeRef = useRef(null);
+  const alarmRef = useRef(alarm);
+  alarmRef.current = alarm;
   const [installPrompt, setInstallPrompt] = useState(null);
   const [standalone, setStandalone] = useState(false);
   const [toast, setToast] = useState(null);
@@ -217,6 +222,83 @@ export default function App() {
     }
   }, []);
 
+  // ── Repeating alarm (real-alarm behaviour) ──────────────────────────────
+  // When a session ends, the chosen sound re-rings every few seconds until
+  // the user stops it or snoozes (5 min later it rings again — in-app if the
+  // page is alive, otherwise via the server push alarm).
+  const ringOnce = useCallback(() => {
+    const currentSettings = settingsRef.current;
+    if (currentSettings.sound !== "none") {
+      try {
+        playSound(currentSettings.sound, currentSettings.volume);
+      } catch {
+        // audio may be blocked (frozen tab / no gesture yet); push covers it
+      }
+    }
+    if (typeof navigator !== "undefined" && navigator.vibrate) {
+      navigator.vibrate([140, 70, 140]);
+    }
+  }, []);
+
+  const startAlarm = useCallback(
+    (type) => {
+      const startedAt = Date.now();
+      ringOnce();
+      clearInterval(ringRef.current);
+      ringRef.current = setInterval(() => {
+        // Safety net: never ring longer than 10 minutes unattended.
+        if (Date.now() - startedAt > 10 * 60 * 1000) {
+          stopAlarm();
+          return;
+        }
+        ringOnce();
+      }, 4000);
+      setAlarm({ type });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ringOnce]
+  );
+
+  const stopAlarm = useCallback(() => {
+    clearInterval(ringRef.current);
+    ringRef.current = null;
+    setAlarm((current) => (current ? null : current));
+  }, []);
+
+  const snoozeAlarm = useCallback(() => {
+    const current = alarmRef.current;
+    if (!current) return;
+    stopAlarm();
+    // Server-side snooze: the alarm rings again even if this page dies
+    // (QStash when configured, internal scheduler otherwise).
+    const sub = pushSubRef.current;
+    if (sub && settingsRef.current.notifications) {
+      fetch("/api/push/snooze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          endpoint: sub.endpoint,
+          mode: current.type,
+          lang: settingsRef.current.language,
+          repeat: Boolean(settingsRef.current.alarmRepeat),
+        }),
+      }).catch(() => {});
+    }
+    // In-app snooze: if the page is still alive in 5 minutes, ring here too.
+    clearTimeout(snoozeRef.current);
+    snoozeRef.current = setTimeout(() => startAlarm(current.type), 5 * 60 * 1000);
+    showToast(translate(settingsRef.current.language, "toast.alarmSnoozed"));
+  }, [showToast, startAlarm, stopAlarm]);
+
+  // Cleanup on unmount.
+  useEffect(
+    () => () => {
+      clearInterval(ringRef.current);
+      clearTimeout(snoozeRef.current);
+    },
+    []
+  );
+
   // Notifications + sound when a session completes.
   const handleComplete = useCallback(
     ({ type, minutes }) => {
@@ -231,7 +313,10 @@ export default function App() {
       }
 
       const currentSettings = settingsRef.current;
-      if (currentSettings.sound !== "none") {
+      if (currentSettings.alarmRepeat) {
+        // Real alarm: keep ringing until stopped or snoozed.
+        startAlarm(type);
+      } else if (currentSettings.sound !== "none") {
         try {
           playSound(currentSettings.sound, currentSettings.volume);
         } catch {
@@ -270,7 +355,7 @@ export default function App() {
       }
       showToast(type === "focus" ? translate(lang, "timer.completeFocus") : translate(lang, "timer.completeBreak"));
     },
-    [lang, pushStats, showToast, user]
+    [lang, pushStats, showToast, startAlarm, user]
   );
 
   // ── Web Push: server-side schedule so notifications fire when the app is closed.
@@ -282,7 +367,13 @@ export default function App() {
         await fetch("/api/push/schedule", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ endpoint: sub.endpoint, endAt, mode, lang: settingsRef.current.language }),
+          body: JSON.stringify({
+            endpoint: sub.endpoint,
+            endAt,
+            mode,
+            lang: settingsRef.current.language,
+            repeat: Boolean(settingsRef.current.alarmRepeat),
+          }),
         });
       } catch {
         // offline: page-level timing still works while the app is open
@@ -304,6 +395,13 @@ export default function App() {
       // ignore
     }
   }, []);
+
+  // Stop from the alarm overlay: silence it locally and drop the remaining
+  // server-side repeats, so it doesn't ring again after this page is closed.
+  const dismissAlarm = useCallback(() => {
+    stopAlarm();
+    if (settingsRef.current.notifications) cancelPush();
+  }, [cancelPush, stopAlarm]);
 
   const timer = usePomodoro(settings, handleComplete, { onSchedule: schedulePush, onCancel: cancelPush });
 
@@ -681,6 +779,26 @@ export default function App() {
           </button>
         </div>
       </nav>
+
+      {alarm && (
+        <div className="alarm-overlay" role="alertdialog" aria-modal="true" aria-label={t("alarm.stop")}>
+          <div className="alarm-card">
+            <div className="alarm-bell" aria-hidden="true">
+              <IconBell size={34} />
+            </div>
+            <h2 className="alarm-title">{alarm.type === "focus" ? t("notif.focusTitle") : t("notif.breakTitle")}</h2>
+            <p className="alarm-body">{alarm.type === "focus" ? t("notif.focusBody") : t("notif.breakBody")}</p>
+            <div className="alarm-actions">
+              <button type="button" className="btn-primary alarm-btn" onClick={dismissAlarm}>
+                {t("alarm.stop")}
+              </button>
+              <button type="button" className="btn-ghost alarm-btn" onClick={snoozeAlarm}>
+                {t("alarm.snooze")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="toast" role="status" aria-live="polite">

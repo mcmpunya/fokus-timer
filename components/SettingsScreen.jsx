@@ -261,6 +261,19 @@ const SettingsScreen = forwardRef(function SettingsScreen(
               {t("settings.testPush")}
             </button>
           </div>
+          <div className="setting-row">
+            <span>
+              <span className="setting-label">{t("settings.alarmRepeat")}</span>
+              <span className="setting-help" style={{ display: "block" }}>
+                {t("settings.alarmRepeatHint")}
+              </span>
+            </span>
+            <Toggle
+              checked={settings.alarmRepeat}
+              onChange={(alarmRepeat) => updateSettings({ alarmRepeat })}
+              label={t("settings.alarmRepeat")}
+            />
+          </div>
         </div>
       </div>
 

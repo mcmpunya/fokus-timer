@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import db from "../../../../lib/db";
+import { scheduleAlarmEvent, ALARM_REPEATS } from "../../../../lib/push";
 
 export const dynamic = "force-dynamic";
 
-const MODES = new Set(["focus", "short", "long"]);
-
+// Registers the session-end alarm: one pending event per device — inserting
+// replaces (and cancels) the previous one. QStash is used when configured.
 export async function POST(request) {
   let body = null;
   try {
@@ -18,7 +18,7 @@ export async function POST(request) {
     return NextResponse.json({ error: "invalid_endpoint" }, { status: 400 });
   }
 
-  const mode = MODES.has(body?.mode) ? body.mode : "focus";
+  const mode = ["focus", "short", "long"].includes(body?.mode) ? body.mode : "focus";
   const lang = body?.lang === "ms" ? "ms" : "en";
   const endAt = Number(body?.endAt);
   const now = Date.now();
@@ -26,12 +26,11 @@ export async function POST(request) {
     return NextResponse.json({ error: "invalid_end_at" }, { status: 400 });
   }
 
-  // One pending event per device at a time: replacing cancels the previous.
-  // node:sqlite is synchronous, so the pair below cannot interleave in-process.
-  db.prepare("DELETE FROM push_events WHERE endpoint = ? AND sent = 0").run(endpoint);
-  db.prepare(
-    "INSERT INTO push_events (endpoint, end_at, mode, lang, attempts, sent, created_at) VALUES (?, ?, ?, ?, 0, 0, ?)"
-  ).run(endpoint, Math.round(endAt), mode, lang, now);
+  // Real-alarm behaviour is opt-in per device: the client sends its
+  // "Repeating alarm" setting so a closed app re-rings only when wanted.
+  const repeat = body?.repeat ? ALARM_REPEATS : 0;
 
-  return NextResponse.json({ ok: true });
+  const { eventId, qstashId } = await scheduleAlarmEvent({ endpoint, mode, lang, endAt, repeat });
+
+  return NextResponse.json({ ok: true, eventId, scheduler: qstashId ? "qstash" : "internal" });
 }
